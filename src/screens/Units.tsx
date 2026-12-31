@@ -27,7 +27,7 @@ function smallFirst(cards: Card[]): Card[] {
 
 function problemNo(c: Card): number | undefined {
   const m = c.source?.problem?.match(/^問題(\d+)/);
-  return m ? Number(m[0]) : undefined;
+  return m ? Number(m[1]) : undefined;
 }
 
 export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan) => void }) {
@@ -104,7 +104,7 @@ export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan
               const pct = Math.round((u.tried / u.cards.length) * 100);
               const isOpen = open === u.key;
               const range = u.problems.length ? `問題${Math.min(...u.problems)}〜${Math.max(...u.problems)}` : '';
-              const lessons = u.topics.map((t) => lessonFor(t, store.settings.subject)).filter((l) => l !== undefined);
+              const lessons = [...new Set(u.topics.map((t) => lessonFor(t, store.settings.subject)).filter((l) => l !== undefined))];
               return (
                 <div key={u.key} style={{ padding: 0 }}>
                   <button className="unit-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : u.key)}>

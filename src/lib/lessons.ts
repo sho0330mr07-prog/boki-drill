@@ -1,4 +1,5 @@
 import type { Example, JournalLine, Lesson } from './types';
+import { ZAIHYO_LESSONS } from './lessonsZaihyo';
 
 // 論点ごとの解説と設例（オリジナル。TACの教材の文章・数値は使っていない）。
 // 一般的な会計基準の内容をまとめたもの。細かい扱いはテキストで確認すること。
@@ -437,7 +438,15 @@ export const LESSONS: Lesson[] = [
   ),
 ];
 
+const ALL: Lesson[] = [...LESSONS, ...ZAIHYO_LESSONS];
+const covers = (l: Lesson, topic: string) => l.topic === topic || !!l.aliases?.includes(topic);
+
 /** 同じ科目の解説を優先し、なければ他の科目の同じ論点の解説を使う */
 export function lessonFor(topic: string, subject?: string): Lesson | undefined {
-  return LESSONS.find((l) => l.topic === topic && (!subject || l.subject === subject)) ?? LESSONS.find((l) => l.topic === topic);
+  return ALL.find((l) => covers(l, topic) && (!subject || l.subject === subject)) ?? ALL.find((l) => covers(l, topic));
+}
+
+/** その論点の解説を読んだか（1つの解説が複数の論点を扱うので、解説の名前で記録している） */
+export function lessonRead(read: Record<string, string>, topic: string, subject?: string): boolean {
+  return !!read[lessonFor(topic, subject)?.topic ?? topic];
 }

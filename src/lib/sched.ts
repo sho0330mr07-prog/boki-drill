@@ -1,5 +1,5 @@
 import type { Attempt, Card, Lesson, Result, StuckReason, Store } from './types';
-import { lessonFor } from './lessons';
+import { lessonFor, lessonRead } from './lessons';
 import { RESULT_LABEL, STUCK_LABEL } from './types';
 import { addDays, dayOf, daysBetween, formatMD, today } from './dates';
 
@@ -184,7 +184,7 @@ export function candidates(store: Store, duration: number, now: string = today()
       });
     // まだ細かい問題を一度も解いていない論点の本番形式は後回し
     const triedTopics = new Set(states.filter((s) => s.last).map((s) => s.card.topic));
-    const studied = (t: string) => triedTopics.has(t) || !!store.lessonsRead[t];
+    const studied = (t: string) => triedTopics.has(t) || lessonRead(store.lessonsRead, t, store.settings.subject);
     const pick = fulls.find((s) => s.due || triedTopics.has(s.card.topic)) ?? (duration >= 30 ? fulls.find((s) => studied(s.card.topic)) : undefined);
     if (pick) {
       const reason = pick.due
@@ -205,7 +205,7 @@ export function candidates(store: Store, duration: number, now: string = today()
     const topic = fresh[0].card.topic;
     const lesson = lessonFor(topic, store.settings.subject);
     const left = fresh.filter((s) => s.card.topic === topic).length;
-    if (lesson && !store.lessonsRead[topic]) {
+    if (lesson && !store.lessonsRead[lesson.topic]) {
       const cards = fill(fresh.filter((s) => s.card.topic === topic).map((s) => s.card), Math.max(duration - lesson.minutes, 1));
       out.push({
         kind: 'learn',
@@ -218,7 +218,7 @@ export function candidates(store: Store, duration: number, now: string = today()
       });
     } else {
       // 解説をまだ読んでいない論点の問題は混ぜない
-      const ready = fresh.map((s) => s.card).filter((c) => c.topic === topic || !lessonFor(c.topic, store.settings.subject) || store.lessonsRead[c.topic]);
+      const ready = fresh.map((s) => s.card).filter((c) => c.topic === topic || !lessonFor(c.topic, store.settings.subject) || lessonRead(store.lessonsRead, c.topic, store.settings.subject));
       const cards = fill(topicFirst(ready, topic), duration);
       out.push({
         kind: 'new',

@@ -84,6 +84,8 @@ export interface Lesson {
   id: string;
   subject: string;
   topic: string;
+  /** この解説で扱う、カード側の論点名（topic と違う名前のとき） */
+  aliases?: string[];
   origin: Origin;
   minutes: number;
   /** 解説。body は改行区切り */
