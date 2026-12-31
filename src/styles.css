@@ -290,3 +290,5 @@ table.tb td.amt.none { background: repeating-linear-gradient(45deg, transparent 
 .pick.on { border-color: var(--green); background: var(--green-soft); }
 h1.ask { background: var(--blue-soft); border-radius: 10px; padding: 10px 12px; font-weight: 700 !important; }
 h1.ask .ask-k { display: block; font-size: 12px; color: var(--blue); margin-bottom: 2px; }
+.sheet-toggle { display: flex; flex-direction: column; gap: 10px; }
+.sheet-toggle > .btn { align-self: flex-start; }

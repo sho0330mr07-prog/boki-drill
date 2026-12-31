@@ -41,6 +41,8 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<CardResult[]>([]);
   const [answered, setAnswered] = useState<Result | null>(null);
+  // 小問の資料の開け閉め（次の問題に進んでも同じ状態のまま）
+  const [showSheet, setShowSheet] = useState(false);
   const cardStart = useRef(Date.now());
   const left = useCountdown(plan.plannedMinutes * 60);
   const card = plan.cards[index];
@@ -129,7 +131,15 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
             )}
           </div>
         )}
-        {sheet && <SheetView key={card.id} blocks={sheet.blocks} />}
+        {sheet && card.format === 'full' && <SheetView key={card.id} blocks={sheet.blocks} />}
+        {sheet && card.format !== 'full' && (
+          <div className="sheet-toggle">
+            <button className="btn line small" aria-expanded={showSheet} onClick={() => setShowSheet(!showSheet)}>
+              {showSheet ? '資料を閉じる' : '資料を開く（前T/B・決算整理事項など）'}
+            </button>
+            {showSheet && <SheetView key={card.id} blocks={sheet.blocks} />}
+          </div>
+        )}
         {card.format !== 'blank' && !(card.format === 'full' && card.sheet) && (
           <h1 className={`pre${sheet ? ' ask' : ''}`} style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>
             {sheet && <span className="ask-k">設問</span>}
