@@ -49,6 +49,20 @@ interface CardBase {
   imp?: 'A' | 'B' | 'C';
   /** 理論テキストの項目（TheoryText.id） */
   textId?: string;
+  /** 問題用紙と解答欄（本と同じ形で見せるため。文章・見出し・試算表・表） */
+  sheet?: Sheet;
+}
+
+/** 試算表の片側の1行：[勘定科目, 金額]。金額が '' なら空欄（解答欄の記入欄） */
+export type TbCell = [string, string] | null;
+export type SheetBlock =
+  | { t: 'p'; s: string; lv?: number; answer?: boolean }
+  | { t: 'h'; s: string; answer?: boolean }
+  | { t: 'tb'; title: string; unit?: string; rows: [TbCell, TbCell][]; answer?: boolean }
+  | { t: 'g'; rows: string[][]; unit?: string; answer?: boolean }
+  | { t: 'ans' };
+export interface Sheet {
+  blocks: SheetBlock[];
 }
 
 export interface JournalCard extends CardBase {

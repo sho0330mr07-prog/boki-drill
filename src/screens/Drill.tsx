@@ -3,6 +3,7 @@ import type { BlankCard, Card, ChoiceCard, EssayCard, FullCard, JournalCard, Num
 import { ORIGIN_LABEL, RESULT_LABEL } from '../lib/types';
 import type { DrillPlan, Update } from '../App';
 import { accountOptions, formatAmount, gradeChoice, gradeJournal, gradeNumber, type LineInput } from '../lib/grade';
+import { SheetAnswer, SheetView } from './Sheet';
 import { JournalTable } from './JournalTable';
 import { Tips } from './Tips';
 import { lessonFor } from '../lib/lessons';
@@ -126,18 +127,24 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
             )}
           </div>
         )}
-        {card.format !== 'blank' && (
+        {card.format !== 'blank' && !card.sheet && (
           <h1 className="pre" style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>
             {card.prompt}
           </h1>
         )}
+        {card.sheet && <SheetView key={card.id} blocks={card.sheet.blocks} />}
         {card.format === 'blank' && <div className="sub small">空欄をタップすると答えが出ます。間違えた空欄はもう一度タップ。</div>}
       </div>
 
       {card.format === 'journal' && <JournalInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
       {card.format === 'number' && <NumberInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
       {card.format === 'choice' && <ChoiceInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
-      {card.format === 'full' && <FullInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
+      {card.format === 'full' &&
+        (card.sheet ? (
+          <SheetAnswer key={card.id} card={card} answered={answered} onSubmit={submit} fallback={<FullInput card={card} answered={answered} onSubmit={submit} />} />
+        ) : (
+          <FullInput key={card.id} card={card} answered={answered} onSubmit={submit} />
+        ))}
       {card.format === 'blank' && <BlankInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
       {card.format === 'essay' && <EssayInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
 

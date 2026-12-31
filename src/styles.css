@@ -261,3 +261,30 @@ table.ans td:last-child { text-align: right; font-weight: 700; white-space: nowr
 .tag { white-space: nowrap; flex: none; }
 .grid3 > .btn { white-space: nowrap; font-size: 12px; padding-left: 2px; padding-right: 2px; }
 .stepbtn .meta { white-space: nowrap; }
+
+/* 問題用紙（資料・試算表・解答欄） */
+.sheet { display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.7; }
+.sh-p { margin: 0; }
+.sh-h { font-weight: 700; margin-top: 6px; }
+.tbwrap { display: flex; flex-direction: column; gap: 4px; overflow-x: auto; margin: 4px 0; }
+.tb-title { display: flex; justify-content: center; align-items: baseline; gap: 6px; font-weight: 700; font-size: 14px; flex-wrap: wrap; }
+table.tb, table.grid { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.4; background: var(--card); }
+table.tb th { background: var(--soft); font-weight: 700; font-size: 12px; padding: 4px; border: 1px solid var(--line); }
+table.tb td { border: 1px solid var(--line); padding: 6px 5px; vertical-align: middle; }
+table.tb td.acct { width: 27%; overflow-wrap: anywhere; }
+table.tb td.amt { width: 23%; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.tb td.tap { cursor: pointer; }
+table.tb td.on { background: var(--blue-soft); }
+table.tb .after { color: var(--blue); font-weight: 700; font-size: 12px; }
+table.tb tr.tb-memo td { background: var(--blue-soft); }
+table.tb tr.tb-memo .input { margin: 4px 0; }
+table.tb td.in { padding: 2px; }
+table.tb td.in input { width: 100%; min-width: 64px; border: 1px solid var(--line); border-radius: 6px; padding: 8px 4px; font-size: 15px; text-align: right; font-variant-numeric: tabular-nums; background: #fff; }
+table.tb td.in.good input { border-color: var(--green); background: var(--green-soft); }
+table.tb td.in.bad input { border-color: var(--orange); background: var(--orange-soft); }
+table.tb .want { color: var(--orange-ink); font-weight: 700; font-size: 12px; padding: 2px 4px 0; }
+table.grid td { border: 1px solid var(--line); padding: 5px 6px; vertical-align: top; overflow-wrap: anywhere; }
+table.grid td:not(:first-child) { text-align: right; }
+@media (max-width: 380px) { table.tb, table.grid { font-size: 12.5px; } table.tb td { padding: 5px 3px; } }
+table.tb td.amt.none { background: repeating-linear-gradient(45deg, transparent 0 6px, var(--soft) 6px 7px); }
+.pick.on { border-color: var(--green); background: var(--green-soft); }
