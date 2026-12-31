@@ -1,0 +1,128 @@
+import type { Card, Deck, Origin, Store } from './types';
+import { SAMPLE_CARDS } from './sampleCards';
+
+// 端末内だけに保存する。サーバーには何も送らない。
+const KEY = 'zeirishi-study/v1';
+
+export function emptyStore(): Store {
+  return {
+    version: 1,
+    settings: { examDate: '2027-08-10', weeklyTargetMinutes: 600 },
+    decks: [{ id: 'original-sample', name: 'オリジナル問題（サンプル）', origin: 'original', importedAt: new Date().toISOString() }],
+    cards: SAMPLE_CARDS,
+    attempts: [],
+    sessions: [],
+    flags: {},
+  };
+}
+
+export function loadStore(): Store {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return emptyStore();
+    const s = JSON.parse(raw) as Store;
+    if (s.version !== 1) return emptyStore();
+    return { ...emptyStore(), ...s, flags: s.flags ?? {} };
+  } catch {
+    return emptyStore();
+  }
+}
+
+export function saveStore(s: Store): void {
+  localStorage.setItem(KEY, JSON.stringify(s));
+}
+
+/** ホーム画面に追加したアプリのデータを消されにくくする（対応端末のみ） */
+export async function requestPersist(): Promise<boolean> {
+  try {
+    if (navigator.storage?.persist) return await navigator.storage.persist();
+  } catch {
+    /* 未対応 */
+  }
+  return false;
+}
+
+export function newId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+// ---- カードファイルの取り込み ----
+
+interface CardFile {
+  version?: number;
+  subject?: string;
+  origin?: Origin;
+  material?: string;
+  round?: number;
+  cards: Record<string, unknown>[];
+}
+
+export interface ImportResult {
+  deck: Deck;
+  added: number;
+  updated: number;
+}
+
+function isFormat(v: unknown): v is Card['format'] {
+  return v === 'journal' || v === 'number' || v === 'choice' || v === 'full';
+}
+
+/** JSONのカードファイルを読み、同じidは中身だけ更新する（学習記録は残る） */
+export function importCardFile(store: Store, fileName: string, text: string): { store: Store; result: ImportResult } {
+  const data = JSON.parse(text) as CardFile;
+  if (!data || !Array.isArray(data.cards)) throw new Error('カードの一覧（cards）が見つかりません');
+  const origin: Origin = data.origin === 'tac' || data.origin === 'self' ? data.origin : 'original';
+  const deckId = fileName.replace(/\.json$/i, '');
+  const name = [data.material, data.round ? `第${data.round}回` : ''].filter(Boolean).join(' ') || deckId;
+  const deck: Deck = { id: deckId, name, origin, importedAt: new Date().toISOString() };
+
+  const incoming: Card[] = [];
+  for (const raw of data.cards) {
+    if (typeof raw.id !== 'string' || !isFormat(raw.format) || typeof raw.prompt !== 'string') continue;
+    incoming.push({
+      ...(raw as unknown as Card),
+      deck: deckId,
+      origin,
+      subject: (raw.subject as string) ?? data.subject ?? '簿記論',
+      material: data.material,
+      distractors: (raw.distractors as string[]) ?? [],
+      minutes: typeof raw.minutes === 'number' ? raw.minutes : 1,
+      explanation: (raw.explanation as string) ?? '',
+    } as Card);
+  }
+  if (incoming.length === 0) throw new Error('読み込めるカードがありませんでした');
+
+  const byId = new Map(store.cards.map((c) => [c.id, c]));
+  let added = 0;
+  let updated = 0;
+  for (const c of incoming) {
+    if (byId.has(c.id)) updated++;
+    else added++;
+    byId.set(c.id, c);
+  }
+  const decks = [...store.decks.filter((d) => d.id !== deckId), deck];
+  return { store: { ...store, decks, cards: [...byId.values()] }, result: { deck, added, updated } };
+}
+
+export function removeDeck(store: Store, deckId: string): Store {
+  const ids = new Set(store.cards.filter((c) => c.deck === deckId).map((c) => c.id));
+  return {
+    ...store,
+    decks: store.decks.filter((d) => d.id !== deckId),
+    cards: store.cards.filter((c) => !ids.has(c.id)),
+  };
+}
+
+// ---- バックアップ ----
+
+export function exportBackup(store: Store): Blob {
+  return new Blob([JSON.stringify({ ...store, exportedAt: new Date().toISOString() })], { type: 'application/json' });
+}
+
+export function importBackup(text: string): Store {
+  const s = JSON.parse(text) as Store;
+  if (s.version !== 1 || !Array.isArray(s.cards) || !Array.isArray(s.attempts)) {
+    throw new Error('このアプリのバックアップファイルではありません');
+  }
+  return { ...emptyStore(), ...s, flags: s.flags ?? {} };
+}

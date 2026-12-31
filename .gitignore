@@ -1,0 +1,10 @@
+node_modules
+dist
+# 教材（TAC）由来のデータは絶対にリポジトリに入れない
+*.cards.json
+training_*.json
+_private_cards/
+private/
+*.pdf
+zeirishi-backup-*.json
+.DS_Store

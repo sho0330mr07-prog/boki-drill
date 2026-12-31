@@ -1,0 +1,114 @@
+// データの形。すべて端末内（localStorage）に保存し、外部には送らない。
+
+export type Origin = 'tac' | 'original' | 'self';
+export type CardFormat = 'journal' | 'number' | 'choice' | 'full';
+export type Result = 'ok' | 'partial' | 'miss';
+export type StuckReason = 'not_started' | 'slow' | 'calc' | 'time' | 'theory' | 'none';
+
+export interface JournalLine {
+  dr: string;
+  drAmt: number;
+  cr: string;
+  crAmt: number;
+}
+
+export interface Source {
+  problem?: string;
+  part?: string;
+  pages?: string;
+}
+
+interface CardBase {
+  id: string;
+  /** どのファイル（教材）から来たか。自作は "self" */
+  deck: string;
+  origin: Origin;
+  subject: string;
+  topic: string;
+  sharedKey?: string;
+  source?: Source;
+  /** 教材名（出典表示用） */
+  material?: string;
+  prompt: string;
+  explanation: string;
+  minutes: number;
+}
+
+export interface JournalCard extends CardBase {
+  format: 'journal';
+  answer: JournalLine[];
+  distractors: string[];
+}
+export interface NumberCard extends CardBase {
+  format: 'number';
+  answer: { value: number; unit: string };
+}
+export interface ChoiceCard extends CardBase {
+  format: 'choice';
+  options: string[];
+  answer: { index: number };
+}
+export interface FullCard extends CardBase {
+  format: 'full';
+  answer: { type: 'fields'; items: { label: string; value: number | string }[] };
+}
+export type Card = JournalCard | NumberCard | ChoiceCard | FullCard;
+
+export interface Attempt {
+  id: string;
+  cardId: string;
+  sessionId: string;
+  /** ISO時刻 */
+  at: string;
+  result: Result;
+  seconds: number;
+  stuck: StuckReason;
+}
+
+export interface Session {
+  id: string;
+  at: string;
+  plannedMinutes: number;
+  actualSeconds: number;
+  cardIds: string[];
+  result: Result;
+  stuck: StuckReason;
+  memo: string;
+}
+
+export interface Deck {
+  id: string;
+  name: string;
+  origin: Origin;
+  importedAt: string;
+}
+
+export interface Settings {
+  examDate: string;
+  weeklyTargetMinutes: number;
+}
+
+export interface Store {
+  version: 1;
+  settings: Settings;
+  decks: Deck[];
+  cards: Card[];
+  attempts: Attempt[];
+  sessions: Session[];
+  /** cardId → 要確認メモ（下書きの誤りに気づいたとき） */
+  flags: Record<string, string>;
+}
+
+export const RESULT_LABEL: Record<Result, string> = { ok: 'できた', partial: '惜しい', miss: 'だめ' };
+
+export const STUCK_LABEL: Record<StuckReason, string> = {
+  not_started: '未修',
+  slow: '遅い',
+  calc: '計算ミス',
+  time: '時間配分',
+  theory: '理論が書けない',
+  none: 'なし',
+};
+export const STUCK_REASONS = Object.keys(STUCK_LABEL) as StuckReason[];
+
+export const ORIGIN_LABEL: Record<Origin, string> = { tac: 'TAC', original: 'オリジナル', self: '自作' };

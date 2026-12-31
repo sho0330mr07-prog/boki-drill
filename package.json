@@ -1,0 +1,25 @@
+{
+  "name": "boki-drill",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "個人用 税理士試験（簿記論）学習アプリ。スマホ・iPadでオフライン利用できるPWA。データは端末内だけに保存。教材（TAC）のデータはこのリポジトリに含めない。",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

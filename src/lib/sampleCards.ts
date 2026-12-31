@@ -1,0 +1,83 @@
+import type { Card } from './types';
+
+// アプリに最初から入っているオリジナル問題（TACの教材とは無関係）。
+// TAC由来の問題はここに書かず、端末で「カードを読み込む」から取り込む。
+const base = { deck: 'original-sample', origin: 'original' as const, subject: '簿記論' };
+
+export const SAMPLE_CARDS: Card[] = [
+  {
+    ...base,
+    id: 'orig-cash-1',
+    topic: '現金預金',
+    format: 'journal',
+    prompt: '期中に現金を実査したところ、実際有高が帳簿残高より300円少なかった。原因は不明。仕訳は？',
+    answer: [{ dr: '現金過不足', drAmt: 300, cr: '現金', crAmt: 300 }],
+    distractors: ['雑損失', '雑収入', '仮払金'],
+    explanation: '期中はいったん現金過不足で処理し、決算でも原因が分からなければ雑損失へ振り替える。',
+    minutes: 1,
+  },
+  {
+    ...base,
+    id: 'orig-allow-1',
+    topic: '貸倒引当金',
+    format: 'journal',
+    prompt: '当期の掛売上で生じた売掛金500円が貸倒れた。貸倒引当金の残高は1,000円ある。仕訳は？',
+    answer: [{ dr: '貸倒損失', drAmt: 500, cr: '売掛金', crAmt: 500 }],
+    distractors: ['貸倒引当金', '貸倒引当金繰入', '償却債権取立益'],
+    explanation: '当期に発生した債権は前期末の引当の対象外なので、引当金を取り崩さず貸倒損失にする。',
+    minutes: 1,
+  },
+  {
+    ...base,
+    id: 'orig-fa-1',
+    topic: '固定資産',
+    format: 'number',
+    prompt: '備品（取得原価1,200,000円、耐用年数8年、残存価額ゼロ、定額法）を10月1日に取得し使用を開始した。決算日は3月31日。当期の減価償却費は？（月割）',
+    answer: { value: 75000, unit: '円' },
+    explanation: '1,200,000÷8年＝150,000。6カ月分で75,000。',
+    minutes: 1,
+  },
+  {
+    ...base,
+    id: 'orig-sec-1',
+    topic: '有価証券',
+    format: 'choice',
+    prompt: '売買目的有価証券を期末に時価評価したときの評価差額は、どこに計上する？',
+    options: ['損益計算書（有価証券評価損益）', '純資産（その他有価証券評価差額金）', '計上しない'],
+    answer: { index: 0 },
+    explanation: '売買目的は時価の変動がそのまま成果になるので、当期の損益にする。',
+    minutes: 1,
+  },
+  {
+    ...base,
+    id: 'orig-accrual-1',
+    topic: '経過勘定',
+    format: 'journal',
+    prompt: '10月1日に借入金1,000,000円（年3％、利息は毎年9月30日に1年分を後払い）を借り入れた。決算日3月31日の仕訳は？',
+    answer: [{ dr: '支払利息', drAmt: 15000, cr: '未払利息', crAmt: 15000 }],
+    distractors: ['前払利息', '借入金', '現金'],
+    explanation: '1,000,000×3％×6/12＝15,000を見越し計上する。',
+    minutes: 1,
+  },
+  {
+    ...base,
+    id: 'orig-goods-1',
+    topic: '一般商品売買',
+    format: 'number',
+    prompt: '期首商品50,000円、当期仕入400,000円、期末商品60,000円。売上原価は？',
+    answer: { value: 390000, unit: '円' },
+    explanation: '50,000＋400,000－60,000＝390,000。',
+    minutes: 1,
+  },
+  {
+    ...base,
+    id: 'orig-accrual-2',
+    topic: '経過勘定',
+    format: 'journal',
+    prompt: '12月1日に1年分の保険料24,000円を支払い、全額を保険料として処理した。決算日3月31日の仕訳は？',
+    answer: [{ dr: '前払保険料', drAmt: 16000, cr: '保険料', crAmt: 16000 }],
+    distractors: ['未払保険料', '前受収益', '現金'],
+    explanation: '4月〜11月の8カ月分（24,000×8/12）は翌期の費用なので前払いに振り替える。',
+    minutes: 1,
+  },
+];
