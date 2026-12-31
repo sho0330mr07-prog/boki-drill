@@ -44,6 +44,8 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
   const cardStart = useRef(Date.now());
   const left = useCountdown(plan.plannedMinutes * 60);
   const card = plan.cards[index];
+  // 小問は、同じ問題の資料（前T/Bなど）を本番形式のカードから借りて見せる
+  const sheet = card.sheet ?? (card.sheetRef ? store.cards.find((c) => c.id === card.sheetRef)?.sheet : undefined);
   const isLast = index === plan.cards.length - 1;
 
   const submit = (r: Result) => setAnswered(r);
@@ -127,12 +129,13 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
             )}
           </div>
         )}
-        {card.format !== 'blank' && !card.sheet && (
-          <h1 className="pre" style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>
+        {sheet && <SheetView key={card.id} blocks={sheet.blocks} />}
+        {card.format !== 'blank' && !(card.format === 'full' && card.sheet) && (
+          <h1 className={`pre${sheet ? ' ask' : ''}`} style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>
+            {sheet && <span className="ask-k">設問</span>}
             {card.prompt}
           </h1>
         )}
-        {card.sheet && <SheetView key={card.id} blocks={card.sheet.blocks} />}
         {card.format === 'blank' && <div className="sub small">空欄をタップすると答えが出ます。間違えた空欄はもう一度タップ。</div>}
       </div>
 
