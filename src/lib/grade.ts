@@ -11,7 +11,8 @@ export interface LineInput {
 export function parseAmount(s: string): number {
   const t = s.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[,，\s円]/g, '');
   if (t === '') return NaN;
-  return Number(t);
+  // 「△」「▲」や全角のマイナスもマイナスとして読む
+  return Number(t.replace(/^[△▲－ー−]/, '-'));
 }
 
 /** 勘定科目ごとに借方・貸方の合計をまとめる（行の順番や分け方は問わない） */
