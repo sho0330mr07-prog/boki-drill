@@ -1,4 +1,5 @@
-import type { Attempt, Card, Result, StuckReason, Store } from './types';
+import type { Attempt, Card, Lesson, Result, StuckReason, Store } from './types';
+import { lessonFor } from './lessons';
 import { RESULT_LABEL, STUCK_LABEL } from './types';
 import { addDays, dayOf, daysBetween, formatMD, today } from './dates';
 
@@ -90,7 +91,7 @@ export function topicStats(store: Store, sinceDays = 30, now: string = today()):
 
 // ---- 「次にやること」の候補 ----
 
-export type CandidateKind = 'review' | 'weak' | 'new' | 'full';
+export type CandidateKind = 'review' | 'weak' | 'new' | 'full' | 'learn';
 
 export interface Candidate {
   kind: CandidateKind;
@@ -99,12 +100,14 @@ export interface Candidate {
   cards: Card[];
   minutes: number;
   reason: string;
+  /** 先に読む解説（新しい論点のとき） */
+  lesson?: Lesson;
 }
 
-const TAG: Record<CandidateKind, string> = { review: '復習日', weak: '苦手', new: '未着手', full: '本番形式' };
+const TAG: Record<CandidateKind, string> = { review: '復習日', weak: '苦手', new: '未着手', full: '本番形式', learn: '新しい論点' };
 
 /** 合計時間が duration 以内になるよう、優先順に並んだカードから詰める（最低1枚） */
-function fill(list: Card[], duration: number): Card[] {
+export function fill(list: Card[], duration: number): Card[] {
   const out: Card[] = [];
   let sum = 0;
   for (const c of list) {
@@ -117,7 +120,7 @@ function fill(list: Card[], duration: number): Card[] {
   return out;
 }
 
-function sumMinutes(cards: Card[]): number {
+export function sumMinutes(cards: Card[]): number {
   return cards.reduce((a, c) => a + c.minutes, 0);
 }
 
@@ -181,7 +184,8 @@ export function candidates(store: Store, duration: number, now: string = today()
       });
     // まだ細かい問題を一度も解いていない論点の本番形式は後回し
     const triedTopics = new Set(states.filter((s) => s.last).map((s) => s.card.topic));
-    const pick = fulls.find((s) => s.due || triedTopics.has(s.card.topic)) ?? (duration >= 30 ? fulls[0] : undefined);
+    const studied = (t: string) => triedTopics.has(t) || !!store.lessonsRead[t];
+    const pick = fulls.find((s) => s.due || triedTopics.has(s.card.topic)) ?? (duration >= 30 ? fulls.find((s) => studied(s.card.topic)) : undefined);
     if (pick) {
       const reason = pick.due
         ? `本番形式の問題で、復習日（${formatMD(pick.due)}）が来ているため。`
@@ -193,27 +197,43 @@ export function candidates(store: Store, duration: number, now: string = today()
     }
   }
 
-  // 4. 未着手（教材の順番どおり）
+  // 4. 未着手（教材の順番どおり）。まだ解説を読んでいない論点は「解説→設例→問題」
   const fresh = states
     .filter((s) => !s.last && s.card.format !== 'full' && !used.has(s.card.id))
     .sort((a, b) => order.get(a.card.id)! - order.get(b.card.id)!);
   if (fresh.length) {
     const topic = fresh[0].card.topic;
-    const cards = fill(topicFirst(fresh.map((s) => s.card), topic), duration);
+    const lesson = lessonFor(topic);
     const left = fresh.filter((s) => s.card.topic === topic).length;
-    out.push({
-      kind: 'new',
-      tag: TAG.new,
-      topic,
-      cards,
-      minutes: sumMinutes(cards),
-      reason: `教材の順番で次の論点。「${topic}」の未着手はあと${left}問。`,
-    });
+    if (lesson && !store.lessonsRead[topic]) {
+      const cards = fill(fresh.filter((s) => s.card.topic === topic).map((s) => s.card), Math.max(duration - lesson.minutes, 1));
+      out.push({
+        kind: 'learn',
+        tag: TAG.learn,
+        topic,
+        cards,
+        lesson,
+        minutes: lesson.minutes + sumMinutes(cards),
+        reason: `教材の順番で次の論点。まず解説と設例（約${lesson.minutes}分）で要点をつかんでから、問題を${cards.length}問解く。`,
+      });
+    } else {
+      // 解説をまだ読んでいない論点の問題は混ぜない
+      const ready = fresh.map((s) => s.card).filter((c) => c.topic === topic || !lessonFor(c.topic) || store.lessonsRead[c.topic]);
+      const cards = fill(topicFirst(ready, topic), duration);
+      out.push({
+        kind: 'new',
+        tag: TAG.new,
+        topic,
+        cards,
+        minutes: sumMinutes(cards),
+        reason: `教材の順番で次の論点。「${topic}」の未着手はあと${left}問。`,
+      });
+    }
   }
 
   // 時間に合うものを先に。15分以上は本番形式を前に出す
   const rank: Record<CandidateKind, number> =
-    duration >= 30 ? { full: 0, review: 1, weak: 2, new: 3 } : { review: 0, weak: 1, full: 2, new: 3 };
+    duration >= 30 ? { full: 0, review: 1, weak: 2, learn: 3, new: 3 } : { review: 0, weak: 1, full: 2, learn: 3, new: 3 };
   return out.sort((a, b) => rank[a.kind] - rank[b.kind]).slice(0, 3);
 }
 

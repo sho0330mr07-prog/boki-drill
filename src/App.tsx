@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import type { Card, Store } from './lib/types';
+import type { Card, Lesson, Store } from './lib/types';
 import { loadStore, requestPersist, saveStore } from './lib/store';
-import { IconChart, IconGear, IconHome, IconTarget } from './lib/icons';
+import { IconBook, IconChart, IconGear, IconHome, IconTarget } from './lib/icons';
 import { Home } from './screens/Home';
 import { Drill, type CardResult } from './screens/Drill';
 import { Record } from './screens/Record';
@@ -9,17 +9,24 @@ import { Weak } from './screens/Weak';
 import { History } from './screens/History';
 import { Settings } from './screens/Settings';
 import { AddCard } from './screens/AddCard';
+import { Units } from './screens/Units';
+import { LessonView } from './screens/LessonView';
+import { today } from './lib/dates';
 
-type Tab = 'home' | 'weak' | 'history' | 'settings';
+type Tab = 'home' | 'units' | 'weak' | 'history' | 'settings';
 
 export interface DrillPlan {
   title: string;
   cards: Card[];
+  /** 問題の目安時間（解説の時間は含めない） */
   plannedMinutes: number;
+  /** 問題の前に読む解説 */
+  lesson?: Lesson;
 }
 
 type View =
   | { name: 'tab' }
+  | { name: 'lesson'; plan: DrillPlan; startedAt: number }
   | { name: 'drill'; plan: DrillPlan; startedAt: number }
   | { name: 'record'; plan: DrillPlan; results: CardResult[]; seconds: number }
   | { name: 'add' };
@@ -55,10 +62,34 @@ export function App() {
   }, []);
 
   const startDrill = (plan: DrillPlan) => {
-    if (plan.cards.length === 0) return;
     window.scrollTo(0, 0);
+    if (plan.lesson) return setView({ name: 'lesson', plan, startedAt: Date.now() });
+    if (plan.cards.length === 0) return;
     setView({ name: 'drill', plan, startedAt: Date.now() });
   };
+
+  if (view.name === 'lesson') {
+    const { plan, startedAt } = view;
+    const lesson = plan.lesson!;
+    return (
+      <div className="app">
+        <LessonView
+          lesson={lesson}
+          problemCount={plan.cards.length}
+          onClose={() => setView({ name: 'tab' })}
+          onDone={() => {
+            update((s) => ({ ...s, lessonsRead: { ...s.lessonsRead, [lesson.topic]: today() } }));
+            window.scrollTo(0, 0);
+            if (plan.cards.length) setView({ name: 'drill', plan, startedAt });
+            else {
+              setView({ name: 'tab' });
+              setToast(`「${lesson.topic}」の解説を読みました`);
+            }
+          }}
+        />
+      </div>
+    );
+  }
 
   if (view.name === 'drill') {
     return (
@@ -112,6 +143,7 @@ export function App() {
 
   const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
     { id: 'home', label: 'ホーム', icon: <IconHome /> },
+    { id: 'units', label: '単元', icon: <IconBook /> },
     { id: 'weak', label: '苦手', icon: <IconTarget /> },
     { id: 'history', label: '記録', icon: <IconChart /> },
     { id: 'settings', label: '設定', icon: <IconGear /> },
@@ -120,6 +152,7 @@ export function App() {
   return (
     <div className="app">
       {tab === 'home' && <Home store={store} onStart={startDrill} onAdd={() => setView({ name: 'add' })} />}
+      {tab === 'units' && <Units store={store} onStart={startDrill} />}
       {tab === 'weak' && <Weak store={store} onStart={startDrill} />}
       {tab === 'history' && <History store={store} />}
       {tab === 'settings' && <Settings store={store} update={update} notify={setToast} onAdd={() => setView({ name: 'add' })} />}

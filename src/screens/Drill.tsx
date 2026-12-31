@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Card, ChoiceCard, FullCard, JournalCard, NumberCard, Result, Store } from '../lib/types';
 import { ORIGIN_LABEL, RESULT_LABEL } from '../lib/types';
 import type { DrillPlan, Update } from '../App';
-import { accountOptions, formatAmount, gradeChoice, gradeJournal, gradeNumber, journalText, type LineInput } from '../lib/grade';
+import { accountOptions, formatAmount, gradeChoice, gradeJournal, gradeNumber, type LineInput } from '../lib/grade';
+import { JournalTable } from './JournalTable';
 import { IconClose, IconFlag } from '../lib/icons';
 
 export interface CardResult {
@@ -145,12 +146,16 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
 function Feedback({ card, result }: { card: Card; result: Result }) {
   const title = result === 'ok' ? '正解' : result === 'partial' ? '惜しい！' : '不正解';
   let answer: string | null = null;
-  if (card.format === 'journal') answer = journalText(card.answer);
   if (card.format === 'number') answer = `${formatAmount(card.answer.value)}${card.answer.unit}`;
   if (card.format === 'choice') answer = card.options[card.answer.index];
   return (
     <div className={`fb ${result}`} role="status">
       <div className="t">{card.format === 'full' ? `自己採点：${RESULT_LABEL[result]}` : title}</div>
+      {card.format === 'journal' && (
+        <div className="box tight" style={{ color: 'var(--ink)', marginTop: 4 }}>
+          <JournalTable lines={card.answer} />
+        </div>
+      )}
       {answer && <div>正解：{answer}</div>}
       {card.explanation && <div>{card.explanation}</div>}
     </div>
@@ -169,30 +174,34 @@ function JournalInput({ card, answered, onSubmit }: InputProps<JournalCard>) {
   const set = (i: number, k: keyof LineInput, v: string) => setLines(lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
   const filled = lines.some((l) => (l.dr && l.drAmt) || (l.cr && l.crAmt));
 
+  const accountSelect = (i: number, k: 'dr' | 'cr', label: string) => (
+    <select className={`input${k === 'cr' ? ' jcr' : ''}${lines[i][k] ? '' : ' empty'}`} aria-label={`${i + 1}行目 ${label}`} value={lines[i][k]} disabled={!!answered} onChange={(e) => set(i, k, e.target.value)}>
+      <option value="">科目 ▾</option>
+      {options.map((o) => (
+        <option key={o}>{o}</option>
+      ))}
+    </select>
+  );
+  const amount = (i: number, k: 'drAmt' | 'crAmt', label: string) => (
+    <input className="input" aria-label={`${i + 1}行目 ${label}`} inputMode="numeric" placeholder="金額" value={lines[i][k]} disabled={!!answered} onChange={(e) => set(i, k, e.target.value)} />
+  );
+
   return (
     <div className="stack">
-      <div className="grid2 small" style={{ fontWeight: 700, padding: '0 8px' }}>
-        <span>借方</span>
-        <span>貸方</span>
-      </div>
-      {lines.map((l, i) => (
-        <div key={i} className="jline">
-          <select className="input" aria-label={`${i + 1}行目 借方科目`} value={l.dr} disabled={!!answered} onChange={(e) => set(i, 'dr', e.target.value)}>
-            <option value="">科目</option>
-            {options.map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </select>
-          <select className="input" aria-label={`${i + 1}行目 貸方科目`} value={l.cr} disabled={!!answered} onChange={(e) => set(i, 'cr', e.target.value)}>
-            <option value="">科目</option>
-            {options.map((o) => (
-              <option key={o}>{o}</option>
-            ))}
-          </select>
-          <input className="input" aria-label={`${i + 1}行目 借方金額`} inputMode="numeric" placeholder="金額" value={l.drAmt} disabled={!!answered} onChange={(e) => set(i, 'drAmt', e.target.value)} />
-          <input className="input" aria-label={`${i + 1}行目 貸方金額`} inputMode="numeric" placeholder="金額" value={l.crAmt} disabled={!!answered} onChange={(e) => set(i, 'crAmt', e.target.value)} />
+      <div className="jinput">
+        <div className="jrow jhead">
+          <span style={{ gridColumn: 'span 2' }}>借方</span>
+          <span className="jcr" style={{ gridColumn: 'span 2' }}>貸方</span>
         </div>
-      ))}
+        {lines.map((_, i) => (
+          <div key={i} className="jrow">
+            {accountSelect(i, 'dr', '借方科目')}
+            {amount(i, 'drAmt', '借方金額')}
+            {accountSelect(i, 'cr', '貸方科目')}
+            {amount(i, 'crAmt', '貸方金額')}
+          </div>
+        ))}
+      </div>
       {!answered && (
         <>
           <button className="btn ghost small" style={{ alignSelf: 'flex-start', color: 'var(--blue)', padding: 0 }} onClick={() => setLines([...lines, emptyLine()])}>

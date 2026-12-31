@@ -13,6 +13,7 @@ export function emptyStore(): Store {
     attempts: [],
     sessions: [],
     flags: {},
+    lessonsRead: {},
   };
 }
 
@@ -22,7 +23,7 @@ export function loadStore(): Store {
     if (!raw) return emptyStore();
     const s = JSON.parse(raw) as Store;
     if (s.version !== 1) return emptyStore();
-    return { ...emptyStore(), ...s, flags: s.flags ?? {} };
+    return { ...emptyStore(), ...s, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {} };
   } catch {
     return emptyStore();
   }
@@ -124,5 +125,5 @@ export function importBackup(text: string): Store {
   if (s.version !== 1 || !Array.isArray(s.cards) || !Array.isArray(s.attempts)) {
     throw new Error('このアプリのバックアップファイルではありません');
   }
-  return { ...emptyStore(), ...s, flags: s.flags ?? {} };
+  return { ...emptyStore(), ...s, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {} };
 }

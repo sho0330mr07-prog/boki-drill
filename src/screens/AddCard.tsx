@@ -140,14 +140,20 @@ export function AddCard({ store, update, onClose }: Props) {
       {format === 'journal' ? (
         <div className="stack" style={{ gap: 6 }}>
           <div className="label">正解の仕訳</div>
-          {lines.map((l, i) => (
-            <div key={i} className="jline">
-              <input className="input" aria-label="借方科目" placeholder="借方 科目" value={l.dr} onChange={(e) => setLine(i, 'dr', e.target.value)} />
-              <input className="input" aria-label="貸方科目" placeholder="貸方 科目" value={l.cr} onChange={(e) => setLine(i, 'cr', e.target.value)} />
-              <input className="input" aria-label="借方金額" placeholder="金額" inputMode="numeric" value={l.drAmt} onChange={(e) => setLine(i, 'drAmt', e.target.value)} />
-              <input className="input" aria-label="貸方金額" placeholder="金額" inputMode="numeric" value={l.crAmt} onChange={(e) => setLine(i, 'crAmt', e.target.value)} />
+          <div className="jinput">
+            <div className="jrow jhead">
+              <span style={{ gridColumn: 'span 2' }}>借方</span>
+              <span className="jcr" style={{ gridColumn: 'span 2' }}>貸方</span>
             </div>
-          ))}
+            {lines.map((l, i) => (
+              <div key={i} className="jrow">
+                <input className="input" aria-label="借方科目" placeholder="科目" value={l.dr} onChange={(e) => setLine(i, 'dr', e.target.value)} />
+                <input className="input" aria-label="借方金額" placeholder="金額" inputMode="numeric" value={l.drAmt} onChange={(e) => setLine(i, 'drAmt', e.target.value)} />
+                <input className="input jcr" aria-label="貸方科目" placeholder="科目" value={l.cr} onChange={(e) => setLine(i, 'cr', e.target.value)} />
+                <input className="input" aria-label="貸方金額" placeholder="金額" inputMode="numeric" value={l.crAmt} onChange={(e) => setLine(i, 'crAmt', e.target.value)} />
+              </div>
+            ))}
+          </div>
           <button className="btn ghost small" style={{ alignSelf: 'flex-start', color: 'var(--blue)', padding: 0 }} onClick={() => setLines([...lines, { dr: '', drAmt: '', cr: '', crAmt: '' }])}>
             ＋ 行を追加
           </button>

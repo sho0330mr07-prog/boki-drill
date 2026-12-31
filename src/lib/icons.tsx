@@ -21,3 +21,6 @@ export const IconPlus = () => (
 export const IconFlag = () => (
   <svg {...p} width={18} height={18}><path d="M5 21V4M5 4h11l-2 4 2 4H5" /></svg>
 );
+export const IconBook = () => (
+  <svg {...p}><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7" /></svg>
+);

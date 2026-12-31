@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Store } from '../lib/types';
 import type { DrillPlan } from '../App';
-import { candidates, reviewQueueCount } from '../lib/sched';
+import { candidates, reviewQueueCount, sumMinutes } from '../lib/sched';
 import { daysBetween, formatMinutes, today, weekStart } from '../lib/dates';
 import { IconPlus } from '../lib/icons';
 
@@ -78,6 +78,7 @@ export function Home({ store, onStart, onAdd }: { store: Store; onStart: (p: Dri
             <div className="row">
               <span className={`tag ${c.kind}`}>{c.tag}</span>
               <span className="sub small">
+                {c.lesson ? '解説・設例 → ' : ''}
                 {c.cards.length}問 ・ 約{c.minutes}分
               </span>
             </div>
@@ -85,7 +86,7 @@ export function Home({ store, onStart, onAdd }: { store: Store; onStart: (p: Dri
             <div className="note">なぜ今これ？ {c.reason}</div>
             <button
               className={i === 0 ? 'btn' : 'btn line small'}
-              onClick={() => onStart({ title: [...new Set(c.cards.map((x) => x.topic))].join('・'), cards: c.cards, plannedMinutes: Math.max(c.minutes, 1) })}
+              onClick={() => onStart({ title: [...new Set(c.cards.map((x) => x.topic))].join('・'), cards: c.cards, plannedMinutes: Math.max(sumMinutes(c.cards), 1), lesson: c.lesson })}
             >
               これをやる（{c.minutes}分）
             </button>

@@ -54,6 +54,26 @@ export interface FullCard extends CardBase {
 }
 export type Card = JournalCard | NumberCard | ChoiceCard | FullCard;
 
+/** 論点ごとの解説と設例。問題の前に読む */
+export interface Example {
+  prompt: string;
+  /** 正解の仕訳（仕訳の設例） */
+  journal?: JournalLine[];
+  /** 計算の過程（計算の設例） */
+  steps?: string[];
+  explanation?: string;
+}
+export interface Lesson {
+  id: string;
+  subject: string;
+  topic: string;
+  origin: Origin;
+  minutes: number;
+  /** 解説。body は改行区切り */
+  sections: { heading: string; body: string }[];
+  examples: Example[];
+}
+
 export interface Attempt {
   id: string;
   cardId: string;
@@ -97,6 +117,8 @@ export interface Store {
   sessions: Session[];
   /** cardId → 要確認メモ（下書きの誤りに気づいたとき） */
   flags: Record<string, string>;
+  /** topic → 解説を読み終えた日 */
+  lessonsRead: Record<string, string>;
 }
 
 export const RESULT_LABEL: Record<Result, string> = { ok: 'できた', partial: '惜しい', miss: 'だめ' };
