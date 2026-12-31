@@ -29,6 +29,8 @@ interface CardBase {
   source?: Source;
   /** 教材名（出典表示用） */
   material?: string;
+  /** 教材の回（第何回か） */
+  round?: number;
   prompt: string;
   explanation: string;
   minutes: number;

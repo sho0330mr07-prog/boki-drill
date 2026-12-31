@@ -86,6 +86,7 @@ export function importCardFile(store: Store, fileName: string, text: string): { 
       origin,
       subject: (raw.subject as string) ?? data.subject ?? '簿記論',
       material: data.material,
+      round: typeof raw.round === 'number' ? raw.round : data.round,
       distractors: (raw.distractors as string[]) ?? [],
       minutes: typeof raw.minutes === 'number' ? raw.minutes : 1,
       explanation: (raw.explanation as string) ?? '',
