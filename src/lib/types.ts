@@ -39,6 +39,10 @@ interface CardBase {
   prompt: string;
   explanation: string;
   minutes: number;
+  /** 解き方のコツ（この問題について） */
+  tip?: string;
+  /** 間違えやすいポイント（この問題について） */
+  pitfall?: string;
 }
 
 export interface JournalCard extends CardBase {
@@ -79,6 +83,14 @@ export interface Example {
   /** 計算の過程（計算の設例） */
   steps?: string[];
   explanation?: string;
+  tip?: string;
+  pitfall?: string;
+}
+
+/** 出典（信頼できるものだけ） */
+export interface Ref {
+  title: string;
+  url?: string;
 }
 export interface Lesson {
   id: string;
@@ -91,6 +103,22 @@ export interface Lesson {
   /** 解説。body は改行区切り */
   sections: { heading: string; body: string }[];
   examples: Example[];
+  /** 解き方のコツ */
+  tips?: string[];
+  /** 受験生が間違えやすいポイント */
+  pitfalls?: string[];
+  refs?: Ref[];
+}
+
+/** 取り込んだファイルに入っている、論点ごとのメモ（講義録など。端末内だけ） */
+export interface Note {
+  id: string;
+  deck: string;
+  subject: string;
+  topic: string;
+  kind: 'tip' | 'pitfall';
+  text: string;
+  source?: string;
 }
 
 export interface Attempt {
@@ -140,6 +168,8 @@ export interface Store {
   flags: Record<string, string>;
   /** topic → 解説を読み終えた日 */
   lessonsRead: Record<string, string>;
+  /** 取り込んだメモ（講義録など） */
+  notes: Note[];
 }
 
 export const RESULT_LABEL: Record<Result, string> = { ok: 'できた', partial: '惜しい', miss: 'だめ' };

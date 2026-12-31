@@ -25,7 +25,7 @@ export function Settings({ store, update, notify, onAdd }: Props) {
       try {
         const r = importCardFile(s, f.name, await f.text());
         s = r.store;
-        msgs.push(`${r.result.deck.name}：追加${r.result.added}・更新${r.result.updated}`);
+        msgs.push(`${r.result.deck.name}：追加${r.result.added}・更新${r.result.updated}${r.result.notes ? `・メモ${r.result.notes}` : ""}`);
       } catch (e) {
         msgs.push(`${f.name}：${(e as Error).message}`);
       }

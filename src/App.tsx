@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Card, Lesson, Store } from './lib/types';
 import { loadStore, requestPersist, saveStore } from './lib/store';
 import { IconBook, IconChart, IconGear, IconHome, IconTarget } from './lib/icons';
-import { Home } from './screens/Home';
+import { Home, type HomePage } from './screens/Home';
+import { Course } from './screens/Course';
+import { Spare } from './screens/Spare';
+import { Guide } from './screens/Guide';
+import { lessonFor } from './lib/lessons';
+import { textKey } from './lib/course';
 import { Drill, type CardResult } from './screens/Drill';
 import { Record } from './screens/Record';
 import { Weak } from './screens/Weak';
@@ -22,6 +27,8 @@ export interface DrillPlan {
   plannedMinutes: number;
   /** 問題の前に読む解説 */
   lesson?: Lesson;
+  /** 解説をどこから始めるか（設例から始めるとき 'examples'） */
+  lessonStart?: 'read' | 'examples';
 }
 
 type View =
@@ -36,6 +43,7 @@ export type Update = (fn: (s: Store) => Store) => void;
 export function App() {
   const [store, setStore] = useState<Store>(loadStore);
   const [tab, setTab] = useState<Tab>('home');
+  const [homePage, setHomePage] = useState<HomePage>('menu');
   const [view, setView] = useState<View>({ name: 'tab' });
   const [toast, setToast] = useState<string | null>(null);
 
@@ -79,9 +87,12 @@ export function App() {
         <LessonView
           lesson={lesson}
           problemCount={plan.cards.length}
+          startStep={plan.lessonStart}
+          notes={store.notes.filter((n) => n.topic === lesson.topic || lesson.aliases?.includes(n.topic) || lessonFor(n.topic, lesson.subject)?.topic === lesson.topic)}
+          onRead={() => update((s) => (s.lessonsRead[textKey(lesson.topic)] ? s : { ...s, lessonsRead: { ...s.lessonsRead, [textKey(lesson.topic)]: today() } }))}
           onClose={() => setView({ name: 'tab' })}
           onDone={() => {
-            update((s) => ({ ...s, lessonsRead: { ...s.lessonsRead, [lesson.topic]: today() } }));
+            update((s) => ({ ...s, lessonsRead: { ...s.lessonsRead, [lesson.topic]: today(), [textKey(lesson.topic)]: s.lessonsRead[textKey(lesson.topic)] ?? today() } }));
             window.scrollTo(0, 0);
             if (plan.cards.length) setView({ name: 'drill', plan, startedAt });
             else {
@@ -120,7 +131,6 @@ export function App() {
           update={update}
           onDone={(msg) => {
             setView({ name: 'tab' });
-            setTab('home');
             setToast(msg);
             window.scrollTo(0, 0);
           }}
@@ -154,7 +164,19 @@ export function App() {
 
   return (
     <div className="app">
-      {tab === 'home' && <Home store={sub} update={update} onStart={startDrill} onAdd={() => setView({ name: 'add' })} />}
+      {tab === 'home' && homePage === 'menu' && (
+        <Home
+          store={sub}
+          update={update}
+          onStart={startDrill}
+          onAdd={() => setView({ name: 'add' })}
+          onPage={(p) => { setHomePage(p); window.scrollTo(0, 0); }}
+          onTab={(t) => { setTab(t); window.scrollTo(0, 0); }}
+        />
+      )}
+      {tab === 'home' && homePage === 'course' && <Course store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
+      {tab === 'home' && homePage === 'spare' && <Spare store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
+      {tab === 'home' && homePage === 'guide' && <Guide store={store} onBack={() => setHomePage('menu')} />}
       {tab === 'units' && <Units store={sub} onStart={startDrill} />}
       {tab === 'weak' && <Weak store={sub} onStart={startDrill} />}
       {tab === 'history' && <History store={sub} />}
@@ -162,7 +184,7 @@ export function App() {
       <nav className="tabs" aria-label="メニュー">
         <div>
           {tabs.map((t) => (
-            <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { setTab(t.id); window.scrollTo(0, 0); }}>
+            <button key={t.id} aria-current={tab === t.id ? 'page' : undefined} onClick={() => { if (t.id === 'home' && tab === 'home') setHomePage('menu'); setTab(t.id); window.scrollTo(0, 0); }}>
               {t.icon}
               {t.label}
             </button>

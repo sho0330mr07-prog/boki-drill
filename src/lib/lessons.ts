@@ -1,5 +1,6 @@
 import type { Example, JournalLine, Lesson } from './types';
 import { ZAIHYO_LESSONS } from './lessonsZaihyo';
+import { LESSON_TIPS } from './lessonTips';
 
 // 論点ごとの解説と設例（オリジナル。TACの教材の文章・数値は使っていない）。
 // 一般的な会計基準の内容をまとめたもの。細かい扱いはテキストで確認すること。
@@ -435,10 +436,36 @@ export const LESSONS: Lesson[] = [
         journal: [j('ソフトウェア償却', 240000, 'ソフトウェア', 240000)],
       },
     ],
+  ),  L(
+    '賞与引当金',
+    3,
+    [
+      ['考え方', '従業員への賞与は、支給の対象になる期間（支給対象期間）に働いたことへの対価。決算日をまたぐときは、当期に属する分を見積もって費用にし、賞与引当金を計上する。'],
+      ['計算', '繰入額＝支給見込額×（支給対象期間のうち当期の月数÷支給対象期間の月数）。\n翌期に支給したら、賞与引当金を取り崩し、残りを当期の賞与（費用）にする。'],
+      ['表示', '賞与引当金は流動負債。賞与引当金繰入額は販管費（製造部門の分は製造原価）。\n支給額が確定していれば、引当金ではなく未払費用（未払賞与）で処理する。'],
+    ],
+    [
+      {
+        prompt: '決算日3月31日。夏の賞与（支給対象期間12月〜5月、支給は6月）の支給見込額は1,200,000円。決算整理仕訳は？',
+        steps: ['当期に属する月数：12月〜3月の4か月', '1,200,000×4/6＝800,000'],
+        journal: [j('賞与引当金繰入額', 800000, '賞与引当金', 800000)],
+      },
+      {
+        prompt: '上の賞与を翌期6月に1,260,000円支給した。仕訳は？（引当金残高800,000円）',
+        journal: [j('賞与引当金', 800000, '現金預金', 1260000), j('賞与', 460000, '', 0)],
+        explanation: '引当金を超える分は、支給した期の費用。',
+      },
+    ],
   ),
 ];
 
-const ALL: Lesson[] = [...LESSONS, ...ZAIHYO_LESSONS];
+const ALL: Lesson[] = [...LESSONS, ...ZAIHYO_LESSONS].map((l) => {
+  const t = LESSON_TIPS[l.topic];
+  return t ? { ...l, tips: l.tips ?? t.tips, pitfalls: l.pitfalls ?? t.pitfalls, refs: l.refs ?? t.refs } : l;
+});
+
+/** すべての解説（コツ・間違えやすい点を付けたもの） */
+export const ALL_LESSONS = ALL;
 const covers = (l: Lesson, topic: string) => l.topic === topic || !!l.aliases?.includes(topic);
 
 /** 同じ科目の解説を優先し、なければ他の科目の同じ論点の解説を使う */

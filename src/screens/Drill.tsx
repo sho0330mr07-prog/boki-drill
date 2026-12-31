@@ -4,6 +4,8 @@ import { ORIGIN_LABEL, RESULT_LABEL } from '../lib/types';
 import type { DrillPlan, Update } from '../App';
 import { accountOptions, formatAmount, gradeChoice, gradeJournal, gradeNumber, type LineInput } from '../lib/grade';
 import { JournalTable } from './JournalTable';
+import { Tips } from './Tips';
+import { lessonFor } from '../lib/lessons';
 import { IconClose, IconFlag } from '../lib/icons';
 
 export interface CardResult {
@@ -134,6 +136,7 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
       {answered && (
         <>
           <Feedback card={card} result={answered} />
+          <CardTips key={card.id} card={card} store={store} wrong={answered !== 'ok'} />
           <button className="btn ghost small" onClick={toggleFlag} style={{ alignSelf: 'flex-start', padding: 0 }}>
             <IconFlag />
             <span style={{ marginLeft: 6 }}>{flagged !== undefined ? '「要確認」を外す' : 'この問題がおかしい（要確認にする）'}</span>
@@ -146,6 +149,15 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
       )}
     </main>
   );
+}
+
+/** 解いた後のコツ。間違えたときは開いた状態で出す */
+function CardTips({ card, store, wrong }: { card: Card; store: Store; wrong: boolean }) {
+  const lesson = lessonFor(card.topic, card.subject);
+  const notes = store.notes.filter((n) => n.topic === card.topic || n.topic === lesson?.topic);
+  const tips = [...(card.tip ? [card.tip] : []), ...(lesson?.tips ?? [])];
+  const pitfalls = [...(card.pitfall ? [card.pitfall] : []), ...(lesson?.pitfalls ?? [])];
+  return <Tips tips={tips} pitfalls={pitfalls} notes={notes} refs={lesson?.refs} collapsible={!wrong} title={`「${lesson?.topic ?? card.topic}」のコツと間違えやすい点`} />;
 }
 
 function Feedback({ card, result }: { card: Card; result: Result }) {
