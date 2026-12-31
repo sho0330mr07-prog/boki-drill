@@ -144,7 +144,7 @@ export function Home({ store, update, onStart, onPage, onLearn, onMemo }: Props)
                   {u.done ? '✓' : u.round}
                 </span>
                 <span className="n">{unitName(u)}</span>
-                <span className="sub small">{u.done ? '完了' : isNow ? 'いまここ' : hot ? '本試験 頻出' : ''}</span>
+                <span className="sub small">{isNow ? 'いまここ' : u.allDone ? '完了' : u.done ? '演習・本試験が残り' : hot ? '本試験 頻出' : ''}</span>
               </button>
             );
           })}

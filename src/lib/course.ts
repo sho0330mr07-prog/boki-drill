@@ -46,8 +46,15 @@ export interface CourseUnit {
   name: string;
   topics: string[];
   steps: CourseStep[];
+  /** 解説・設例・トレーニング（小問・本番形式）が終わった。ここまでで次の単元へ進む */
   done: boolean;
+  /** 過去問・演習と本試験まで全部終わった */
+  allDone: boolean;
 }
+
+/** 次へ進むのに必要な段階。過去問・演習と本試験は、あとからでも解ける */
+export const CORE_STEPS: StepKind[] = ['text', 'example', 'training', 'full'];
+const isCore = (s: CourseStep) => CORE_STEPS.includes(s.kind);
 
 export interface CourseTrack {
   name: string;
@@ -140,7 +147,8 @@ export function buildCourse(store: Store): CourseTrack[] {
       name: u.name,
       topics,
       steps,
-      done: steps.every((s) => s.done),
+      done: steps.filter(isCore).every((s) => s.done),
+      allDone: steps.every((s) => s.done),
     };
     const list = out.get(u.track) ?? [];
     list.push(unit);
@@ -149,15 +157,20 @@ export function buildCourse(store: Store): CourseTrack[] {
   return ['計算', '理論'].filter((t) => out.has(t)).map((name) => ({ name, units: out.get(name)! }));
 }
 
-/** 次に進めるところ（最初の、終わっていない単元の、終わっていない段階） */
+/** 次に進めるところ。解説・設例・トレーニングが終わっていない最初の単元へ。
+ *  全単元で終わったら、残っている過去問・演習と本試験を前から */
 export function nextStep(tracks: CourseTrack[], track?: string): { unit: CourseUnit; step: CourseStep } | undefined {
-  for (const t of tracks) {
-    if (track && t.name !== track) continue;
+  const list = tracks.filter((t) => !track || t.name === track);
+  for (const t of list)
+    for (const unit of t.units) {
+      const step = unit.steps.find((s) => isCore(s) && !s.done);
+      if (step) return { unit, step };
+    }
+  for (const t of list)
     for (const unit of t.units) {
       const step = unit.steps.find((s) => !s.done);
       if (step) return { unit, step };
     }
-  }
   return undefined;
 }
 
