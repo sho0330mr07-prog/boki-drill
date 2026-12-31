@@ -39,7 +39,7 @@ export function Weak({ store, onStart }: { store: Store; onStart: (p: DrillPlan)
   return (
     <main className="page has-tabs">
       <div>
-        <div className="sub">簿記論 ・ 直近30日</div>
+        <div className="sub">{store.settings.subject} ・ 直近30日</div>
         <h1 className="h1">苦手マップ</h1>
       </div>
 

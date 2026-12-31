@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Card, ChoiceCard, FullCard, JournalCard, NumberCard, Result, Store } from '../lib/types';
+import type { BlankCard, Card, ChoiceCard, EssayCard, FullCard, JournalCard, NumberCard, Result, Store } from '../lib/types';
 import { ORIGIN_LABEL, RESULT_LABEL } from '../lib/types';
 import type { DrillPlan, Update } from '../App';
 import { accountOptions, formatAmount, gradeChoice, gradeJournal, gradeNumber, type LineInput } from '../lib/grade';
@@ -116,15 +116,20 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
             出典：{[card.material, card.source.problem, card.source.part, card.source.pages].filter(Boolean).join(' ・ ')}
           </div>
         )}
-        <h1 className="pre" style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>
-          {card.prompt}
-        </h1>
+        {card.format !== 'blank' && (
+          <h1 className="pre" style={{ margin: 0, fontSize: 16, fontWeight: 500 }}>
+            {card.prompt}
+          </h1>
+        )}
+        {card.format === 'blank' && <div className="sub small">空欄をタップすると答えが出ます。間違えた空欄はもう一度タップ。</div>}
       </div>
 
       {card.format === 'journal' && <JournalInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
       {card.format === 'number' && <NumberInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
       {card.format === 'choice' && <ChoiceInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
       {card.format === 'full' && <FullInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
+      {card.format === 'blank' && <BlankInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
+      {card.format === 'essay' && <EssayInput key={card.id} card={card} answered={answered} onSubmit={submit} />}
 
       {answered && (
         <>
@@ -150,7 +155,7 @@ function Feedback({ card, result }: { card: Card; result: Result }) {
   if (card.format === 'choice') answer = card.options[card.answer.index];
   return (
     <div className={`fb ${result}`} role="status">
-      <div className="t">{card.format === 'full' ? `自己採点：${RESULT_LABEL[result]}` : title}</div>
+      <div className="t">{card.format === 'full' || card.format === 'essay' || card.format === 'blank' ? `自己採点：${RESULT_LABEL[result]}` : title}</div>
       {card.format === 'journal' && (
         <div className="box tight" style={{ color: 'var(--ink)', marginTop: 4 }}>
           <JournalTable lines={card.answer} />
@@ -235,15 +240,16 @@ function NumberInput({ card, answered, onSubmit }: InputProps<NumberCard>) {
 
 function ChoiceInput({ card, answered, onSubmit }: InputProps<ChoiceCard>) {
   const [picked, setPicked] = useState<number | null>(null);
+  const short = card.options.every((o) => o.length <= 2);
   return (
-    <div className="stack">
+    <div className={short ? 'grid2' : 'stack'}>
       {card.options.map((o, i) => (
         <button
           key={i}
           className="pick"
           aria-pressed={picked === i}
           disabled={!!answered}
-          style={{ textAlign: 'left', padding: '10px 14px', lineHeight: 1.5 }}
+          style={short ? { fontSize: 24, fontWeight: 700, minHeight: 64 } : { textAlign: 'left', padding: '10px 14px', lineHeight: 1.5 }}
           onClick={() => {
             setPicked(i);
             onSubmit(gradeChoice(card, i));
@@ -295,6 +301,115 @@ function FullInput({ card, answered, onSubmit }: InputProps<FullCard>) {
             ))}
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** 自己採点の結果：全部できた→できた、半分以上→惜しい */
+function ratioResult(good: number, total: number): Result {
+  if (total === 0 || good === total) return 'ok';
+  return good * 2 >= total ? 'partial' : 'miss';
+}
+
+function BlankInput({ card, answered, onSubmit }: InputProps<BlankCard>) {
+  const n = card.answer.blanks.length;
+  // 0=未表示 1=表示（できた） 2=間違えた
+  const [state, setState] = useState<number[]>(() => Array(n).fill(0));
+  const parts = card.prompt.split(/\{\{(\d+)\}\}/);
+  const tap = (i: number) => {
+    if (answered) return;
+    setState((prev) => prev.map((v, k) => (k === i ? (v === 0 ? 1 : v === 1 ? 2 : 1) : v)));
+  };
+  const allOpen = state.every((v) => v > 0);
+  const wrong = state.filter((v) => v === 2).length;
+  return (
+    <div className="stack">
+      <div className="box pre" style={{ fontSize: 16, lineHeight: 2.1 }}>
+        {parts.map((p, k) => {
+          if (k % 2 === 0) return <span key={k}>{p}</span>;
+          const i = Number(p) - 1;
+          const st = state[i] ?? 0;
+          const mark = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'[i] ?? String(i + 1);
+          return (
+            <button key={k} className={`blank${st === 1 ? ' open' : st === 2 ? ' open wrong' : ''}`} onClick={() => tap(i)} aria-label={st ? `${mark} ${card.answer.blanks[i]}` : `${mark} 答えを見る`}>
+              {st ? card.answer.blanks[i] : mark}
+            </button>
+          );
+        })}
+      </div>
+      {!answered && (
+        <>
+          {!allOpen && (
+            <button className="btn line small" onClick={() => setState((prev) => prev.map((v) => (v === 0 ? 1 : v)))}>
+              全部の答えを見る
+            </button>
+          )}
+          {allOpen && <div className="sub small">間違えた空欄をタップしてオレンジにしてから、採点してください（間違い {wrong}／{n}）。</div>}
+          <button className="btn" disabled={!allOpen} onClick={() => onSubmit(ratioResult(n - wrong, n))}>
+            採点する
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function EssayInput({ card, answered, onSubmit }: InputProps<EssayCard>) {
+  const [text, setText] = useState('');
+  const [shown, setShown] = useState(false);
+  const [got, setGot] = useState<boolean[]>(() => card.answer.keywords.map(() => false));
+  const n = card.answer.keywords.length;
+  return (
+    <div className="stack">
+      {!shown && (
+        <>
+          <textarea className="input" placeholder="ここに書く（頭の中で答えるだけでもOK）" value={text} onChange={(e) => setText(e.target.value)} />
+          <button className="btn" onClick={() => setShown(true)}>
+            模範解答を見る
+          </button>
+        </>
+      )}
+      {shown && (
+        <>
+          {text && (
+            <div className="note">
+              <div className="label">自分の答え</div>
+              <div className="pre">{text}</div>
+            </div>
+          )}
+          <div className="box stack">
+            <div className="label">模範解答</div>
+            <div className="pre" style={{ fontSize: 15 }}>{card.answer.model}</div>
+          </div>
+          {n > 0 && (
+            <div className="stack">
+              <div className="label">書けたキーワードをタップ（{got.filter(Boolean).length}／{n}）</div>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+                {card.answer.keywords.map((k, i) => (
+                  <button key={i} className="kw" aria-pressed={got[i]} disabled={!!answered} onClick={() => setGot((prev) => prev.map((v, j) => (j === i ? !v : v)))}>
+                    {k}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {!answered && (
+            n > 0 ? (
+              <button className="btn" onClick={() => onSubmit(ratioResult(got.filter(Boolean).length, n))}>
+                採点する
+              </button>
+            ) : (
+              <div className="grid3">
+                {(['ok', 'partial', 'miss'] as Result[]).map((r) => (
+                  <button key={r} className="pick" onClick={() => onSubmit(r)}>
+                    {RESULT_LABEL[r]}
+                  </button>
+                ))}
+              </div>
+            )
+          )}
+        </>
       )}
     </div>
   );

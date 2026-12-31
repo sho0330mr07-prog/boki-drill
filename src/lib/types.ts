@@ -1,7 +1,10 @@
 // データの形。すべて端末内（localStorage）に保存し、外部には送らない。
 
 export type Origin = 'tac' | 'original' | 'self';
-export type CardFormat = 'journal' | 'number' | 'choice' | 'full';
+export type CardFormat = 'journal' | 'number' | 'choice' | 'full' | 'blank' | 'essay';
+
+export const SUBJECTS = ['簿記論', '財務諸表論'] as const;
+export type Subject = (typeof SUBJECTS)[number];
 export type Result = 'ok' | 'partial' | 'miss';
 export type StuckReason = 'not_started' | 'slow' | 'calc' | 'time' | 'theory' | 'none';
 
@@ -31,6 +34,8 @@ interface CardBase {
   material?: string;
   /** 教材の回（第何回か） */
   round?: number;
+  /** 単元の名前（「第N回」以外にしたいとき。例：テーマ１ 財務諸表論の全体構造Ⅰ） */
+  unitName?: string;
   prompt: string;
   explanation: string;
   minutes: number;
@@ -54,7 +59,17 @@ export interface FullCard extends CardBase {
   format: 'full';
   answer: { type: 'fields'; items: { label: string; value: number | string }[] };
 }
-export type Card = JournalCard | NumberCard | ChoiceCard | FullCard;
+/** 穴埋め。prompt の {{1}} {{2}} … が空欄 */
+export interface BlankCard extends CardBase {
+  format: 'blank';
+  answer: { blanks: string[] };
+}
+/** 記述。模範解答とキーワードで自己採点 */
+export interface EssayCard extends CardBase {
+  format: 'essay';
+  answer: { model: string; keywords: string[] };
+}
+export type Card = JournalCard | NumberCard | ChoiceCard | FullCard | BlankCard | EssayCard;
 
 /** 論点ごとの解説と設例。問題の前に読む */
 export interface Example {
@@ -106,6 +121,8 @@ export interface Deck {
 }
 
 export interface Settings {
+  /** 今表示している科目 */
+  subject: Subject;
   examDate: string;
   weeklyTargetMinutes: number;
 }

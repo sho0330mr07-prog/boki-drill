@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
-import type { Store } from '../lib/types';
-import type { DrillPlan } from '../App';
+import type { Store, Subject } from '../lib/types';
+import { SUBJECTS } from '../lib/types';
+import type { DrillPlan, Update } from '../App';
 import { candidates, reviewQueueCount, sumMinutes } from '../lib/sched';
 import { daysBetween, formatMinutes, today, weekStart } from '../lib/dates';
 import { IconPlus } from '../lib/icons';
 
 const DURATIONS = [5, 15, 30];
 
-export function Home({ store, onStart, onAdd }: { store: Store; onStart: (p: DrillPlan) => void; onAdd: () => void }) {
+export function Home({ store, update, onStart, onAdd }: { store: Store; update: Update; onStart: (p: DrillPlan) => void; onAdd: () => void }) {
+  const setSubject = (subject: Subject) => update((s) => ({ ...s, settings: { ...s.settings, subject } }));
   const [duration, setDuration] = useState(5);
   const now = today();
   const cands = useMemo(() => candidates(store, duration, now), [store, duration, now]);
@@ -23,9 +25,16 @@ export function Home({ store, onStart, onAdd }: { store: Store; onStart: (p: Dri
 
   return (
     <main className="page has-tabs">
+      <div className="seg" role="group" aria-label="科目">
+        {SUBJECTS.map((s) => (
+          <button key={s} aria-pressed={store.settings.subject === s} onClick={() => setSubject(s)}>
+            {s === '財務諸表論' ? '財表' : s}
+          </button>
+        ))}
+      </div>
       <div className="between" style={{ alignItems: 'flex-end' }}>
         <div>
-          <div className="sub">簿記論</div>
+          <div className="sub">{store.settings.subject}</div>
           <h1 className="h1">今日もコツコツ</h1>
         </div>
         <div style={{ textAlign: 'right' }}>
@@ -70,7 +79,7 @@ export function Home({ store, onStart, onAdd }: { store: Store; onStart: (p: Dri
         </div>
         {cands.length === 0 && (
           <div className="box sub">
-            問題がありません。設定の「カードを読み込む」から問題を追加してください。
+            {store.settings.subject}の問題がまだありません。設定の「カードを読み込む」から問題を追加してください。
           </div>
         )}
         {cands.map((c, i) => (

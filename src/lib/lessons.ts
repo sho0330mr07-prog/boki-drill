@@ -437,6 +437,7 @@ export const LESSONS: Lesson[] = [
   ),
 ];
 
-export function lessonFor(topic: string): Lesson | undefined {
-  return LESSONS.find((l) => l.topic === topic);
+/** 同じ科目の解説を優先し、なければ他の科目の同じ論点の解説を使う */
+export function lessonFor(topic: string, subject?: string): Lesson | undefined {
+  return LESSONS.find((l) => l.topic === topic && (!subject || l.subject === subject)) ?? LESSONS.find((l) => l.topic === topic);
 }

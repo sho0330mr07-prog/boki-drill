@@ -203,7 +203,7 @@ export function candidates(store: Store, duration: number, now: string = today()
     .sort((a, b) => order.get(a.card.id)! - order.get(b.card.id)!);
   if (fresh.length) {
     const topic = fresh[0].card.topic;
-    const lesson = lessonFor(topic);
+    const lesson = lessonFor(topic, store.settings.subject);
     const left = fresh.filter((s) => s.card.topic === topic).length;
     if (lesson && !store.lessonsRead[topic]) {
       const cards = fill(fresh.filter((s) => s.card.topic === topic).map((s) => s.card), Math.max(duration - lesson.minutes, 1));
@@ -218,7 +218,7 @@ export function candidates(store: Store, duration: number, now: string = today()
       });
     } else {
       // 解説をまだ読んでいない論点の問題は混ぜない
-      const ready = fresh.map((s) => s.card).filter((c) => c.topic === topic || !lessonFor(c.topic) || store.lessonsRead[c.topic]);
+      const ready = fresh.map((s) => s.card).filter((c) => c.topic === topic || !lessonFor(c.topic, store.settings.subject) || store.lessonsRead[c.topic]);
       const cards = fill(topicFirst(ready, topic), duration);
       out.push({
         kind: 'new',

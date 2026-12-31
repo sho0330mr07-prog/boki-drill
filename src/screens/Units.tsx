@@ -26,7 +26,7 @@ function smallFirst(cards: Card[]): Card[] {
 }
 
 function problemNo(c: Card): number | undefined {
-  const m = c.source?.problem?.match(/\d+/);
+  const m = c.source?.problem?.match(/^問題(\d+)/);
   return m ? Number(m[0]) : undefined;
 }
 
@@ -38,14 +38,14 @@ export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan
     const m = new Map<string, Unit>();
     for (const c of store.cards) {
       // 回が分かる教材は「教材＋回」、それ以外（自作・サンプル）はファイルごと
-      const key = c.round ? `${c.material ?? ''}|${c.round}` : `deck|${c.deck}`;
+      const key = c.round ? `${c.material ?? ''}|${c.round}|${c.unitName ?? ''}` : `deck|${c.deck}`;
       let u = m.get(key);
       if (!u) {
         const deck = decks.get(c.deck);
         u = {
           key,
           group: c.round ? c.material ?? '教材' : 'その他',
-          name: c.round ? `第${c.round}回` : deck?.d.name ?? (c.deck === 'self' ? '自分で追加した問題' : c.deck),
+          name: c.unitName ?? (c.round ? `第${c.round}回` : undefined) ?? deck?.d.name ?? (c.deck === 'self' ? '自分で追加した問題' : c.deck),
           round: c.round ?? 1000 + (deck?.i ?? 0),
           cards: [],
           tried: 0,
@@ -89,10 +89,10 @@ export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan
   return (
     <main className="page has-tabs">
       <div>
-        <div className="sub">簿記論</div>
+        <div className="sub">{store.settings.subject}</div>
         <h1 className="h1">単元別に解く</h1>
       </div>
-      <div className="sub small">教材の回を選んで、問題だけを続けて解けます。小問のあとに本番形式の問題が出ます。</div>
+      <div className="sub small">教材の回（テーマ）を選んで、問題だけを続けて解けます。小問のあとに本番形式の問題が出ます。</div>
 
       {units.length === 0 && <div className="box sub">問題がありません。設定の「カードを読み込む」から追加してください。</div>}
 
@@ -104,7 +104,7 @@ export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan
               const pct = Math.round((u.tried / u.cards.length) * 100);
               const isOpen = open === u.key;
               const range = u.problems.length ? `問題${Math.min(...u.problems)}〜${Math.max(...u.problems)}` : '';
-              const lessons = u.topics.map((t) => lessonFor(t)).filter((l) => l !== undefined);
+              const lessons = u.topics.map((t) => lessonFor(t, store.settings.subject)).filter((l) => l !== undefined);
               return (
                 <div key={u.key} style={{ padding: 0 }}>
                   <button className="unit-row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : u.key)}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Card, Lesson, Store } from './lib/types';
 import { loadStore, requestPersist, saveStore } from './lib/store';
 import { IconBook, IconChart, IconGear, IconHome, IconTarget } from './lib/icons';
@@ -60,6 +60,9 @@ export function App() {
       return next;
     });
   }, []);
+
+  // 今選んでいる科目の問題だけを見せる（学習記録や設定は共通）
+  const sub = useMemo(() => ({ ...store, cards: store.cards.filter((c) => c.subject === store.settings.subject) }), [store]);
 
   const startDrill = (plan: DrillPlan) => {
     window.scrollTo(0, 0);
@@ -130,7 +133,7 @@ export function App() {
     return (
       <div className="app">
         <AddCard
-          store={store}
+          store={sub}
           update={update}
           onClose={(msg) => {
             setView({ name: 'tab' });
@@ -151,10 +154,10 @@ export function App() {
 
   return (
     <div className="app">
-      {tab === 'home' && <Home store={store} onStart={startDrill} onAdd={() => setView({ name: 'add' })} />}
-      {tab === 'units' && <Units store={store} onStart={startDrill} />}
-      {tab === 'weak' && <Weak store={store} onStart={startDrill} />}
-      {tab === 'history' && <History store={store} />}
+      {tab === 'home' && <Home store={sub} update={update} onStart={startDrill} onAdd={() => setView({ name: 'add' })} />}
+      {tab === 'units' && <Units store={sub} onStart={startDrill} />}
+      {tab === 'weak' && <Weak store={sub} onStart={startDrill} />}
+      {tab === 'history' && <History store={sub} />}
       {tab === 'settings' && <Settings store={store} update={update} notify={setToast} onAdd={() => setView({ name: 'add' })} />}
       <nav className="tabs" aria-label="メニュー">
         <div>

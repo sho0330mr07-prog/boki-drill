@@ -7,7 +7,7 @@ const KEY = 'zeirishi-study/v1';
 export function emptyStore(): Store {
   return {
     version: 1,
-    settings: { examDate: '2027-08-10', weeklyTargetMinutes: 600 },
+    settings: { subject: '簿記論', examDate: '2027-08-10', weeklyTargetMinutes: 600 },
     decks: [{ id: 'original-sample', name: 'オリジナル問題（サンプル）', origin: 'original', importedAt: new Date().toISOString() }],
     cards: SAMPLE_CARDS,
     attempts: [],
@@ -23,10 +23,16 @@ export function loadStore(): Store {
     if (!raw) return emptyStore();
     const s = JSON.parse(raw) as Store;
     if (s.version !== 1) return emptyStore();
-    return { ...emptyStore(), ...s, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {} };
+    return normalize(s);
   } catch {
     return emptyStore();
   }
+}
+
+/** 古い版で保存したデータに、新しく増えた項目を補う */
+function normalize(s: Store): Store {
+  const e = emptyStore();
+  return { ...e, ...s, settings: { ...e.settings, ...s.settings }, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {} };
 }
 
 export function saveStore(s: Store): void {
@@ -55,6 +61,7 @@ interface CardFile {
   origin?: Origin;
   material?: string;
   round?: number;
+  unitName?: string;
   cards: Record<string, unknown>[];
 }
 
@@ -64,8 +71,9 @@ export interface ImportResult {
   updated: number;
 }
 
+const FORMATS = ['journal', 'number', 'choice', 'full', 'blank', 'essay'];
 function isFormat(v: unknown): v is Card['format'] {
-  return v === 'journal' || v === 'number' || v === 'choice' || v === 'full';
+  return typeof v === 'string' && FORMATS.includes(v);
 }
 
 /** JSONのカードファイルを読み、同じidは中身だけ更新する（学習記録は残る） */
@@ -87,6 +95,7 @@ export function importCardFile(store: Store, fileName: string, text: string): { 
       subject: (raw.subject as string) ?? data.subject ?? '簿記論',
       material: data.material,
       round: typeof raw.round === 'number' ? raw.round : data.round,
+      unitName: (raw.unitName as string) ?? data.unitName,
       distractors: (raw.distractors as string[]) ?? [],
       minutes: typeof raw.minutes === 'number' ? raw.minutes : 1,
       explanation: (raw.explanation as string) ?? '',
@@ -126,5 +135,5 @@ export function importBackup(text: string): Store {
   if (s.version !== 1 || !Array.isArray(s.cards) || !Array.isArray(s.attempts)) {
     throw new Error('このアプリのバックアップファイルではありません');
   }
-  return { ...emptyStore(), ...s, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {} };
+  return normalize(s);
 }

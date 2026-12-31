@@ -12,18 +12,19 @@ export function History({ store }: { store: Store }) {
     return { start, min };
   });
   const max = Math.max(store.settings.weeklyTargetMinutes, ...weeks.map((w) => w.min));
-  const sessions = [...store.sessions].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
   const cards = new Map(store.cards.map((c) => [c.id, c]));
+  // この科目の問題を含む記録だけ
+  const sessions = store.sessions.filter((s) => s.cardIds.some((id) => cards.has(id))).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 50);
 
   return (
     <main className="page has-tabs">
       <div>
-        <div className="sub">簿記論</div>
+        <div className="sub">{store.settings.subject}</div>
         <h1 className="h1">学習の記録</h1>
       </div>
 
       <div className="box stack">
-        <div style={{ fontSize: 14, fontWeight: 700 }}>週ごとの学習時間</div>
+        <div style={{ fontSize: 14, fontWeight: 700 }}>週ごとの学習時間（全科目）</div>
         {weeks.map((w, i) => (
           <div key={w.start} className="stack" style={{ gap: 4 }}>
             <div className="between small">

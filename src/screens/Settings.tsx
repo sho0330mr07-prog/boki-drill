@@ -101,7 +101,7 @@ export function Settings({ store, update, notify, onAdd }: Props) {
                   <span className={`tag ${d.origin}`}>{ORIGIN_LABEL[d.origin]}</span>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{d.name}</span>
                 </div>
-                <div className="sub small">{count(d.id)}問</div>
+                <div className="sub small">{store.cards.find((c) => c.deck === d.id)?.subject ?? ''} ・ {count(d.id)}問</div>
               </div>
               <button
                 className="btn ghost small"

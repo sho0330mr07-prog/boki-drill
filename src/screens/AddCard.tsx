@@ -41,7 +41,7 @@ export function AddCard({ store, update, onClose }: Props) {
       id: `self-${newId()}`,
       deck: 'self',
       origin: kind,
-      subject: '簿記論',
+      subject: store.settings.subject,
       topic: topic.trim(),
       prompt: prompt.trim(),
       explanation: explanation.trim(),
