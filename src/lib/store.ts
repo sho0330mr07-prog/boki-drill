@@ -1,4 +1,4 @@
-import type { Card, Deck, Note, Origin, Store } from './types';
+import type { Card, Deck, Note, Origin, Store, TheoryText } from './types';
 import { SAMPLE_CARDS } from './sampleCards';
 
 // 端末内だけに保存する。サーバーには何も送らない。
@@ -15,6 +15,7 @@ export function emptyStore(): Store {
     flags: {},
     lessonsRead: {},
     notes: [],
+    texts: [],
   };
 }
 
@@ -33,7 +34,7 @@ export function loadStore(): Store {
 /** 古い版で保存したデータに、新しく増えた項目を補う */
 function normalize(s: Store): Store {
   const e = emptyStore();
-  return { ...e, ...s, settings: { ...e.settings, ...s.settings }, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {}, notes: s.notes ?? [] };
+  return { ...e, ...s, settings: { ...e.settings, ...s.settings }, flags: s.flags ?? {}, lessonsRead: s.lessonsRead ?? {}, notes: s.notes ?? [], texts: s.texts ?? [] };
 }
 
 export function saveStore(s: Store): void {
@@ -66,6 +67,7 @@ interface CardFile {
   cards?: Record<string, unknown>[];
   /** 論点ごとのメモ（講義録など） */
   notes?: { topic?: string; kind?: string; text?: string; source?: string }[];
+  texts?: TheoryText[];
 }
 
 export interface ImportResult {
@@ -75,7 +77,7 @@ export interface ImportResult {
   notes: number;
 }
 
-const FORMATS = ['journal', 'number', 'choice', 'full', 'blank', 'essay'];
+const FORMATS = ['journal', 'number', 'choice', 'full', 'blank', 'essay', 'recall'];
 function isFormat(v: unknown): v is Card['format'] {
   return typeof v === 'string' && FORMATS.includes(v);
 }
@@ -83,7 +85,7 @@ function isFormat(v: unknown): v is Card['format'] {
 /** JSONのカードファイルを読み、同じidは中身だけ更新する（学習記録は残る） */
 export function importCardFile(store: Store, fileName: string, text: string): { store: Store; result: ImportResult } {
   const data = JSON.parse(text) as CardFile;
-  if (!data || (!Array.isArray(data.cards) && !Array.isArray(data.notes))) throw new Error('カードの一覧（cards）が見つかりません');
+  if (!data || (!Array.isArray(data.cards) && !Array.isArray(data.notes) && !Array.isArray(data.texts))) throw new Error('カードの一覧（cards）が見つかりません');
   const origin: Origin = data.origin === 'tac' || data.origin === 'self' ? data.origin : 'original';
   const deckId = fileName.replace(/\.json$/i, '');
   const name = [data.material, data.round ? `第${data.round}回` : ''].filter(Boolean).join(' ') || deckId;
@@ -110,7 +112,8 @@ export function importCardFile(store: Store, fileName: string, text: string): { 
     if (typeof n.topic !== 'string' || typeof n.text !== 'string') return;
     notes.push({ id: `${deckId}-${i}`, deck: deckId, subject: data.subject ?? '簿記論', topic: n.topic, kind: n.kind === 'pitfall' ? 'pitfall' : 'tip', text: n.text, source: n.source });
   });
-  if (incoming.length === 0 && notes.length === 0) throw new Error('読み込めるカードがありませんでした');
+  const texts = Array.isArray(data.texts) ? data.texts : [];
+  if (incoming.length === 0 && notes.length === 0 && texts.length === 0) throw new Error('読み込めるカードがありませんでした');
 
   const byId = new Map(store.cards.map((c) => [c.id, c]));
   let added = 0;
@@ -122,7 +125,9 @@ export function importCardFile(store: Store, fileName: string, text: string): { 
   }
   const decks = [...store.decks.filter((d) => d.id !== deckId), deck];
   const allNotes = [...store.notes.filter((n) => n.deck !== deckId), ...notes];
-  return { store: { ...store, decks, cards: [...byId.values()], notes: allNotes }, result: { deck, added, updated, notes: notes.length } };
+  const textIds = new Set(texts.map((t) => t.id));
+  const allTexts = [...store.texts.filter((t) => !textIds.has(t.id)), ...texts];
+  return { store: { ...store, decks, cards: [...byId.values()], notes: allNotes, texts: allTexts }, result: { deck, added, updated, notes: notes.length } };
 }
 
 export function removeDeck(store: Store, deckId: string): Store {
@@ -132,6 +137,8 @@ export function removeDeck(store: Store, deckId: string): Store {
     decks: store.decks.filter((d) => d.id !== deckId),
     cards: store.cards.filter((c) => !ids.has(c.id)),
     notes: store.notes.filter((n) => n.deck !== deckId),
+    // どのカードからも使われなくなった理論テキストは消す
+    texts: store.texts.filter((t) => store.cards.some((c) => !ids.has(c.id) && c.textId === t.id)),
   };
 }
 

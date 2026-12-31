@@ -3,7 +3,8 @@ import type { Store, Subject } from '../lib/types';
 import { SUBJECTS } from '../lib/types';
 import type { DrillPlan, Update } from '../App';
 import { cardStates, sumMinutes, weakDrill } from '../lib/sched';
-import { daysBetween, formatMinutes, today, weekStart } from '../lib/dates';
+import { daysBetween, today } from '../lib/dates';
+import { memoPlan } from '../lib/memory';
 import { buildCourse, nextStep, STEP_LABEL, unitTitle } from '../lib/course';
 import { planFor, stepSummary } from './Course';
 import { IconPlus } from '../lib/icons';
@@ -16,19 +17,17 @@ interface Props {
   onStart: (p: DrillPlan) => void;
   onAdd: () => void;
   onPage: (p: HomePage) => void;
-  onTab: (t: 'units' | 'weak' | 'history') => void;
+  onTab: (t: 'units' | 'weak') => void;
+  onMemo: () => void;
 }
 
 /** ホーム：全体メニュー */
-export function Home({ store, update, onStart, onAdd, onPage, onTab }: Props) {
+export function Home({ store, update, onStart, onAdd, onPage, onTab, onMemo }: Props) {
   const setSubject = (subject: Subject) => update((s) => ({ ...s, settings: { ...s.settings, subject } }));
   const now = today();
   const left = daysBetween(now, store.settings.examDate);
-
-  const ws = weekStart(now);
-  const weekMin = store.sessions.filter((s) => s.at.slice(0, 10) >= ws).reduce((a, s) => a + s.actualSeconds, 0) / 60;
-  const target = store.settings.weeklyTargetMinutes;
-  const pct = Math.min(100, Math.round((weekMin / target) * 100));
+  const isZaihyo = store.settings.subject === '財務諸表論';
+  const memo = useMemo(() => (isZaihyo && store.texts.length ? memoPlan(store, now) : undefined), [store, now, isZaihyo]);
 
   const tracks = useMemo(() => buildCourse(store), [store]);
   const next = nextStep(tracks);
@@ -70,20 +69,23 @@ export function Home({ store, update, onStart, onAdd, onPage, onTab }: Props) {
         </div>
       </div>
 
-      <div className="box stack" style={{ gap: 6 }}>
-        <div className="between" style={{ fontSize: 13 }}>
-          <span style={{ fontWeight: 500 }}>今週の学習</span>
-          <span className="sub">
-            {formatMinutes(weekMin)} / 目標{formatMinutes(target)}
-          </span>
+      {memo && (
+        <div className="cand first">
+          <div className="row">
+            <span className="tag review">理論の暗記</span>
+            <span className="sub small">
+              復習 {memo.due.length}枚 ・ 新しい {memo.fresh.length}枚 ・ 未読 {memo.unread.length}項目
+            </span>
+          </div>
+          <div className="title">{memo.due.length + memo.fresh.length > 0 ? `今日の暗記 ${Math.min(20, memo.due.length + memo.fresh.length)}枚` : memo.unread.length ? '次の項目を読む' : '今日の分は終わり'}</div>
+          <button className="btn" onClick={onMemo}>
+            暗記へ
+          </button>
         </div>
-        <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="今週の達成率">
-          <div style={{ width: `${pct}%` }} />
-        </div>
-      </div>
+      )}
 
       {next && nextPlan && (
-        <div className="cand first">
+        <div className={memo ? 'cand' : 'cand first'}>
           <div className="row">
             <span className="tag learn">続きから</span>
             <span className="sub small">
@@ -106,7 +108,7 @@ export function Home({ store, update, onStart, onAdd, onPage, onTab }: Props) {
 
       <div className="menu">
         <button onClick={() => onPage('course')}>
-          <span className="t">テキストの順に学ぶ</span>
+          <span className="t">{isZaihyo ? 'テキストの順に学ぶ（計算）' : 'テキストの順に学ぶ'}</span>
           <span className="d">解説 → 設例 → トレーニング → 過去問</span>
           {courseAll > 0 && <span className="d">{courseDone}/{courseAll}単元 完了</span>}
         </button>
@@ -137,10 +139,6 @@ export function Home({ store, update, onStart, onAdd, onPage, onTab }: Props) {
         <button onClick={() => onPage('guide')}>
           <span className="t">進め方と解き方</span>
           <span className="d">各段階のコツ・本試験の時間配分</span>
-        </button>
-        <button onClick={() => onTab('history')}>
-          <span className="t">記録</span>
-          <span className="d">学習時間と正答率</span>
         </button>
         <button onClick={onAdd}>
           <span className="t">

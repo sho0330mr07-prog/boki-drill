@@ -177,3 +177,35 @@ table.ans td:last-child { text-align: right; font-weight: 700; white-space: nowr
 .umark.done { background: var(--green); border-color: var(--green); color: #fff; }
 .stepbtn:disabled { opacity: 0.5; }
 .menu button:disabled { opacity: 0.55; }
+.imp { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; border-radius: 6px; font-size: 12px; font-weight: 700; color: #fff; padding: 0 5px; }
+.imp-A { background: var(--orange); }
+.imp-B { background: var(--blue); }
+.imp-C { background: #8a93a6; }
+.kw { font-weight: 700; color: var(--ink); }
+.reader h2 { margin: 6px 0 0; font-size: 15px; font-weight: 700; color: var(--blue); }
+.reader p { margin: 0; font-size: 15px; line-height: 1.85; }
+.reader .part { font-size: 12px; font-weight: 700; color: #fff; background: var(--ink); align-self: flex-start; padding: 2px 10px; border-radius: 10px; margin-top: 8px; }
+.reader .part-詳解 { background: #8a93a6; }
+.reader .part-応用論点 { background: var(--purple); }
+.reader .fig summary, details.note summary { cursor: pointer; color: var(--sub); font-size: 13px; }
+.cloze { font-size: 16px; line-height: 2.1; }
+.cloze .hole { display: inline; border: none; border-bottom: 2px solid var(--blue); background: var(--blue-soft); color: var(--blue); border-radius: 4px; padding: 1px 4px; margin: 0 1px; font-size: 15px; line-height: 1.6; }
+.cloze .revealed { background: var(--amber-soft); border-radius: 4px; padding: 0 2px; }
+.answer { background: var(--amber-soft); border-radius: 10px; padding: 10px 12px; font-size: 15px; line-height: 1.8; }
+.grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.grade { min-height: 60px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; color: var(--ink); }
+.grade .t { font-size: 14px; font-weight: 700; }
+.grade .d { font-size: 11px; color: var(--sub); }
+.grade.g1 { border-color: var(--orange); }
+.grade.g1 .t { color: var(--orange); }
+.grade.g3 { border-color: var(--green); }
+.grade.g3 .t { color: var(--green-ink); }
+.grade.g4 { border-color: var(--blue); }
+.grade.g4 .t { color: var(--blue); }
+.lvbar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--soft); }
+.lvbar > div { height: 100%; }
+.lv-learning { background: #f0b48f; }
+.lv-young { background: #8fb9e8; }
+.lv-mature { background: var(--green); }
+.sec-row { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: none; padding: 10px 14px; text-align: left; color: var(--ink); font-size: 14px; min-height: 48px; }
+.sec-row .ttl { flex: 1; min-width: 0; }

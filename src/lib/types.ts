@@ -43,6 +43,10 @@ interface CardBase {
   tip?: string;
   /** 間違えやすいポイント（この問題について） */
   pitfall?: string;
+  /** 重要度（理論テキストの A/B/C） */
+  imp?: 'A' | 'B' | 'C';
+  /** 理論テキストの項目（TheoryText.id） */
+  textId?: string;
 }
 
 export interface JournalCard extends CardBase {
@@ -73,7 +77,26 @@ export interface EssayCard extends CardBase {
   format: 'essay';
   answer: { model: string; keywords: string[] };
 }
-export type Card = JournalCard | NumberCard | ChoiceCard | FullCard | BlankCard | EssayCard;
+/** 暗記（理論テキストの要点）。«重要語» を含む文を、覚え具合に応じて段階的に隠す */
+export interface RecallCard extends CardBase {
+  format: 'recall';
+  answer: { text: string };
+}
+export type Card = JournalCard | NumberCard | ChoiceCard | FullCard | BlankCard | EssayCard | RecallCard;
+
+/** 理論テキストの1項目（学習内容）。端末内だけに保存 */
+export interface TheoryText {
+  id: string;
+  theme: number;
+  themeTitle: string;
+  sub: string;
+  subTitle: string;
+  no: number;
+  title: string;
+  imp: 'A' | 'B' | 'C';
+  pages: [number, number];
+  blocks: { t: 'label' | 'h' | 'p' | 'fig'; text: string; lines?: string[] }[];
+}
 
 /** 論点ごとの解説と設例。問題の前に読む */
 export interface Example {
@@ -130,6 +153,8 @@ export interface Attempt {
   result: Result;
   seconds: number;
   stuck: StuckReason;
+  /** 暗記での自己評価 1=忘れた 2=あやふや 3=思い出せた 4=楽勝 */
+  grade?: 1 | 2 | 3 | 4;
 }
 
 export interface Session {
@@ -170,6 +195,8 @@ export interface Store {
   lessonsRead: Record<string, string>;
   /** 取り込んだメモ（講義録など） */
   notes: Note[];
+  /** 理論テキスト（取り込んだもの） */
+  texts: TheoryText[];
 }
 
 export const RESULT_LABEL: Record<Result, string> = { ok: 'できた', partial: '惜しい', miss: 'だめ' };

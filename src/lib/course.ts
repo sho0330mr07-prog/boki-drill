@@ -56,7 +56,7 @@ export interface CourseTrack {
 function trackOf(c: Card): string | null {
   const m = c.material ?? '';
   if (!c.round) return null;
-  if (m.includes('ポイントチェック')) return '理論';
+  if (m.includes('ポイントチェック')) return null; // 理論は「理論暗記」で扱う
   if (m.includes('トレーニング') && !m.includes('過去問')) return '計算';
   return null;
 }

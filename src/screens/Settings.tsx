@@ -40,7 +40,7 @@ export function Settings({ store, update, notify, onAdd }: Props) {
     if (!f) return;
     try {
       const s = importBackup(await f.text());
-      if (!confirm(`バックアップ（問題${s.cards.length}問、記録${s.sessions.length}回）で、今のデータを置き換えます。よろしいですか？`)) return;
+      if (!confirm(`バックアップ（問題${s.cards.length}問）で、今のデータを置き換えます。よろしいですか？`)) return;
       update(() => s);
       notify('バックアップから戻しました');
     } catch (e) {
@@ -68,26 +68,10 @@ export function Settings({ store, update, notify, onAdd }: Props) {
       <h1 className="h1">設定</h1>
 
       <section className="box stack" style={{ gap: 12 }}>
-        <h2 className="h2">目標</h2>
+        <h2 className="h2">試験日</h2>
         <div className="field">
           <label htmlFor="exam">本試験の日</label>
           <input id="exam" className="input" type="date" value={store.settings.examDate} onChange={(e) => e.target.value && update((s) => ({ ...s, settings: { ...s.settings, examDate: e.target.value } }))} />
-        </div>
-        <div className="field">
-          <label htmlFor="weekly">1週間の目標（時間）</label>
-          <input
-            id="weekly"
-            className="input"
-            type="number"
-            inputMode="decimal"
-            min={1}
-            step={0.5}
-            value={store.settings.weeklyTargetMinutes / 60}
-            onChange={(e) => {
-              const h = Number(e.target.value);
-              if (h > 0) update((s) => ({ ...s, settings: { ...s.settings, weeklyTargetMinutes: Math.round(h * 60) } }));
-            }}
-          />
         </div>
       </section>
 
@@ -171,7 +155,7 @@ export function Settings({ store, update, notify, onAdd }: Props) {
       </section>
 
       <div className="sub small" style={{ textAlign: 'center' }}>
-        問題 {store.cards.length}問 ・ 記録 {store.sessions.length}回
+        問題 {store.cards.length}問
       </div>
     </main>
   );
