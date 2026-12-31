@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import type { Example, Lesson, Note } from '../lib/types';
+import type { Example, Lesson, Note, Subject } from '../lib/types';
 import { Tips } from './Tips';
+import { ExamLine } from './ExamBadge';
 import { IconClose } from '../lib/icons';
 import { JournalTable } from './JournalTable';
 
@@ -39,6 +40,7 @@ export function LessonView({ lesson, problemCount, notes = [], startStep = 'read
       <div>
         <div className="sub">{lesson.subject} ・ 約{lesson.minutes}分</div>
         <h1 className="h1">{lesson.topic}</h1>
+        <ExamLine topic={lesson.topic} subject={lesson.subject as Subject} />
       </div>
 
       {step === 'read' && (

@@ -9,7 +9,7 @@ import { buildCourse, nextStep, STEP_LABEL, unitTitle } from '../lib/course';
 import { planFor, stepSummary } from './Course';
 import { IconPlus } from '../lib/icons';
 
-export type HomePage = 'menu' | 'course' | 'spare' | 'guide';
+export type HomePage = 'menu' | 'course' | 'spare' | 'guide' | 'trends';
 
 interface Props {
   store: Store;
@@ -135,6 +135,10 @@ export function Home({ store, update, onStart, onAdd, onPage, onTab, onMemo }: P
         <button onClick={() => onTab('units')}>
           <span className="t">教材・単元から選ぶ</span>
           <span className="d">回ごとに全問・未着手・本番形式</span>
+        </button>
+        <button onClick={() => onPage('trends')}>
+          <span className="t">本試験の出題傾向</span>
+          <span className="d">第69〜76回で何がよく出たか</span>
         </button>
         <button onClick={() => onPage('guide')}>
           <span className="t">進め方と解き方</span>

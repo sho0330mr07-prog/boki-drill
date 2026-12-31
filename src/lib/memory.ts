@@ -1,3 +1,4 @@
+import { isHot } from './examHistory';
 import type { Attempt, Card, Store, TheoryText } from './types';
 import { addDays, dayOf, daysBetween, today } from './dates';
 
@@ -77,9 +78,10 @@ export function memories(store: Store): Map<string, Memory> {
 }
 
 /** 重要度ごとの目標（思い出せる確率）。試験の30日前からは引き上げる */
-export function targetRetention(imp: Card['imp'], on: string, exam: string): number {
-  const base = imp === 'A' ? 0.92 : imp === 'C' ? 0.82 : 0.88;
-  return daysBetween(on, exam) <= 30 ? Math.min(0.95, base + 0.03) : base;
+export function targetRetention(imp: Card['imp'], on: string, exam: string, hot = false): number {
+  // 本試験の頻出テーマは、少し高い記憶率を目標にする（復習の間隔が短くなる）
+  const base = (imp === 'A' ? 0.92 : imp === 'C' ? 0.82 : 0.88) + (hot ? 0.02 : 0);
+  return Math.min(0.95, daysBetween(on, exam) <= 30 ? base + 0.03 : base);
 }
 
 export function intervalDays(s: number, r: number): number {
@@ -87,15 +89,15 @@ export function intervalDays(s: number, r: number): number {
 }
 
 /** 次の復習日。試験日を越える場合は、試験の3日前に最後の確認を入れる */
-export function dueDate(m: Memory, imp: Card['imp'], exam: string): string {
-  const due = addDays(m.last, intervalDays(m.s, targetRetention(imp, m.last, exam)));
+export function dueDate(m: Memory, imp: Card['imp'], exam: string, hot = false): string {
+  const due = addDays(m.last, intervalDays(m.s, targetRetention(imp, m.last, exam, hot)));
   const lastCheck = addDays(exam, -3);
   if (due > lastCheck && m.last < lastCheck) return lastCheck;
   return due;
 }
 
 /** 評価ボタンの下に出す「次は◯日後」 */
-export function preview(m: Memory | undefined, imp: Card['imp'], exam: string, on: string = today()): Record<Grade, string> {
+export function preview(m: Memory | undefined, imp: Card['imp'], exam: string, on: string = today(), hot = false): Record<Grade, string> {
   const out = {} as Record<Grade, string>;
   for (const g of [1, 2, 3, 4] as Grade[]) {
     if (g === 1) {
@@ -103,7 +105,7 @@ export function preview(m: Memory | undefined, imp: Card['imp'], exam: string, o
       continue;
     }
     const n = step(m, g, on);
-    const days = daysBetween(on, dueDate(n, imp, exam));
+    const days = daysBetween(on, dueDate(n, imp, exam, hot));
     out[g] = days >= 60 ? `${Math.round(days / 30)}か月後` : `${days}日後`;
   }
   return out;
@@ -121,6 +123,9 @@ export function textOf(c: Card, texts: TheoryText[]): TheoryText | undefined {
   if (!p) return undefined;
   return texts.find((t) => t.theme === c.round && p >= t.pages[0] && p <= t.pages[1]) ?? texts.find((t) => p >= t.pages[0] && p <= t.pages[1]);
 }
+
+/** 理論テキストの項目が、本試験の頻出テーマに入っているか */
+export const hotText = (t?: TheoryText) => !!t && isHot(t.themeTitle, '財務諸表論');
 
 export const readKey = (textId: string) => `tt:${textId}`;
 
@@ -163,7 +168,7 @@ export function memoPlan(store: Store, now: string = today()): MemoPlan {
     const text = textOf(card, store.texts);
     const mem = mems.get(card.id);
     const imp = card.imp ?? text?.imp;
-    const due = mem ? dueDate(mem, imp, exam) : undefined;
+    const due = mem ? dueDate(mem, imp, exam, hotText(text)) : undefined;
     return { card: imp && !card.imp ? { ...card, imp } : card, text, mem, due, r: mem ? retrievability(mem, now) : undefined };
   });
   const isRead = (t?: TheoryText) => !t || !!store.lessonsRead[readKey(t.id)];

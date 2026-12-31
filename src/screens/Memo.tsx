@@ -4,6 +4,7 @@ import type { Update } from '../App';
 import { LEVEL_LABEL, levelOf, memoPlan, readKey, sessionQueue, type Level, type MemoItem } from '../lib/memory';
 import { daysBetween, today } from '../lib/dates';
 import { Reader } from './Reader';
+import { ExamBadge } from './ExamBadge';
 
 interface Props {
   store: Store;
@@ -150,6 +151,7 @@ export function Memo({ store, update, onSession, openText, setOpenText }: Props)
                     <b>
                       テーマ{th} {ts[0].themeTitle}
                     </b>
+                    <ExamBadge topic={ts[0].themeTitle} />
                     <span className="sub small" style={{ display: 'block' }}>
                       読んだ {readN}/{ts.length}項目 ・ {items.length}枚
                     </span>

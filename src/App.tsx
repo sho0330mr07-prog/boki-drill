@@ -4,6 +4,7 @@ import { loadStore, requestPersist, saveStore } from './lib/store';
 import { IconBook, IconChart, IconGear, IconHome, IconTarget } from './lib/icons';
 import type { Attempt } from './lib/types';
 import { Home, type HomePage } from './screens/Home';
+import { Trends } from './screens/Trends';
 import { Course } from './screens/Course';
 import { Spare } from './screens/Spare';
 import { Guide } from './screens/Guide';
@@ -191,6 +192,7 @@ export function App() {
       )}
       {tab === 'home' && homePage === 'course' && <Course store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
       {tab === 'home' && homePage === 'spare' && <Spare store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
+      {tab === 'home' && homePage === 'trends' && <Trends store={store} onStart={startDrill} onBack={() => setHomePage('menu')} />}
       {tab === 'home' && homePage === 'guide' && <Guide store={store} onBack={() => setHomePage('menu')} />}
       {tab === 'units' && <Units store={sub} onStart={startDrill} />}
       {tab === 'weak' && <Weak store={sub} onStart={startDrill} />}

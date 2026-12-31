@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Attempt, Store } from '../lib/types';
 import type { Update } from '../App';
-import { GRADE_LABEL, memories, preview, type Grade, type MemoItem } from '../lib/memory';
+import { GRADE_LABEL, hotText, memories, preview, type Grade, type MemoItem } from '../lib/memory';
 import { blanks, fade, FADE_LABEL, fadeLevel, hint, type Seg } from '../lib/fade';
 import { newId } from '../lib/store';
 import { today } from '../lib/dates';
@@ -113,7 +113,7 @@ function CardView({ item, store, onRate }: { item: MemoItem; store: Store; onRat
   const [hints, setHints] = useState(false);
   const [picked, setPicked] = useState<number | null>(null);
   const exam = store.settings.examDate;
-  const pv = preview(mem, card.imp ?? text?.imp, exam, today());
+  const pv = preview(mem, card.imp ?? text?.imp, exam, today(), hotText(text));
   const hiddenCount = segs.filter((s) => s.hidden).length;
   const allOpen = shown || (hiddenCount > 0 && segs.every((s, i) => !s.hidden || open.has(i)));
 
