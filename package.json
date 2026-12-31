@@ -9,7 +9,8 @@
     "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
-    "deploy": "sh deploy.sh"
+    "deploy": "sh deploy.sh",
+    "cards": "node scripts/device-folder.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -1,4 +1,4 @@
-import type { Card, Deck, Note, Origin, Store, TheoryText } from './types';
+import type { Attempt, Card, Deck, Note, Origin, Store, TheoryText } from './types';
 import { SAMPLE_CARDS } from './sampleCards';
 
 // 端末内だけに保存する。サーバーには何も送らない。
@@ -154,4 +154,65 @@ export function importBackup(text: string): Store {
     throw new Error('このアプリのバックアップファイルではありません');
   }
   return normalize(s);
+}
+
+// ---- 教材まとめファイル（複数のカードファイルを1つにしたもの） ----
+
+/** カードファイルでも、まとめファイル（files: [{ name, ...カードファイル }]）でも読み込む */
+export function importAnyCardFile(store: Store, fileName: string, text: string): { store: Store; messages: string[] } {
+  const data = JSON.parse(text) as { files?: ({ name?: string } & Record<string, unknown>)[] };
+  if (!Array.isArray(data.files)) {
+    const r = importCardFile(store, fileName, text);
+    return { store: r.store, messages: [`${r.result.deck.name}：追加${r.result.added}・更新${r.result.updated}${r.result.notes ? `・メモ${r.result.notes}` : ''}`] };
+  }
+  let s = store;
+  let added = 0;
+  let updated = 0;
+  const errors: string[] = [];
+  for (const f of data.files) {
+    const name = typeof f.name === 'string' ? f.name : 'cards.json';
+    try {
+      const r = importCardFile(s, name, JSON.stringify(f));
+      s = r.store;
+      added += r.result.added;
+      updated += r.result.updated;
+    } catch (e) {
+      errors.push(`${name}：${(e as Error).message}`);
+    }
+  }
+  return { store: s, messages: [`教材まとめ（${data.files.length}ファイル）：追加${added}・更新${updated}`, ...errors] };
+}
+
+// ---- 進み具合（端末どうしで合わせる） ----
+
+interface ProgressFile {
+  kind: 'zeirishi-progress';
+  exportedAt: string;
+  attempts: Attempt[];
+  sessions: Store['sessions'];
+  flags: Store['flags'];
+  lessonsRead: Store['lessonsRead'];
+}
+
+/** 問題の中身は入れず、解いた記録だけを書き出す（ファイルが小さく、何度上書きしてもよい） */
+export function exportProgress(store: Store): string {
+  const p: ProgressFile = { kind: 'zeirishi-progress', exportedAt: new Date().toISOString(), attempts: store.attempts, sessions: store.sessions, flags: store.flags, lessonsRead: store.lessonsRead };
+  return JSON.stringify(p);
+}
+
+/** 別の端末の記録と合わせる。どちらかにしかない記録は全部残すので、順番を気にしなくてよい */
+export function mergeProgress(store: Store, text: string): { store: Store; added: number } {
+  const p = JSON.parse(text) as Partial<ProgressFile>;
+  if (p.kind !== 'zeirishi-progress' && !(Array.isArray(p.attempts) && (p as { version?: number }).version === 1)) {
+    throw new Error('進み具合のファイルではありません');
+  }
+  const ids = new Set(store.attempts.map((a) => a.id));
+  const newAttempts = (p.attempts ?? []).filter((a) => a && typeof a.id === 'string' && !ids.has(a.id));
+  const attempts = [...store.attempts, ...newAttempts].sort((a, b) => a.at.localeCompare(b.at));
+  const sids = new Set(store.sessions.map((x) => x.id));
+  const sessions = [...store.sessions, ...(p.sessions ?? []).filter((x) => !sids.has(x.id))];
+  const lessonsRead = { ...store.lessonsRead };
+  for (const [k, v] of Object.entries(p.lessonsRead ?? {})) if (!lessonsRead[k] || v < lessonsRead[k]) lessonsRead[k] = v;
+  const flags = { ...(p.flags ?? {}), ...store.flags };
+  return { store: { ...store, attempts, sessions, lessonsRead, flags }, added: newAttempts.length };
 }

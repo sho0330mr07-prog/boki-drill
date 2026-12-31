@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { Store } from '../lib/types';
 import { ORIGIN_LABEL } from '../lib/types';
 import type { Update } from '../App';
-import { exportBackup, importBackup, importCardFile, removeDeck } from '../lib/store';
+import { exportBackup, exportProgress, importAnyCardFile, importBackup, mergeProgress, removeDeck } from '../lib/store';
 import { today } from '../lib/dates';
 
 interface Props {
@@ -15,6 +15,7 @@ interface Props {
 export function Settings({ store, update, notify, onAdd }: Props) {
   const cardInput = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
+  const progressInput = useRef<HTMLInputElement>(null);
   const [showFlags, setShowFlags] = useState(false);
 
   const onCardFiles = async (files: FileList | null) => {
@@ -23,9 +24,9 @@ export function Settings({ store, update, notify, onAdd }: Props) {
     const msgs: string[] = [];
     for (const f of [...files]) {
       try {
-        const r = importCardFile(s, f.name, await f.text());
+        const r = importAnyCardFile(s, f.name, await f.text());
         s = r.store;
-        msgs.push(`${r.result.deck.name}：追加${r.result.added}・更新${r.result.updated}${r.result.notes ? `・メモ${r.result.notes}` : ""}`);
+        msgs.push(...r.messages);
       } catch (e) {
         msgs.push(`${f.name}：${(e as Error).message}`);
       }
@@ -47,6 +48,39 @@ export function Settings({ store, update, notify, onAdd }: Props) {
       notify((e as Error).message);
     } finally {
       if (backupInput.current) backupInput.current.value = '';
+    }
+  };
+
+  // 進み具合を保存：共有シートが使える端末（iPhone・iPad）は「"ファイル"に保存」から上書きできる
+  const saveProgress = async () => {
+    const file = new File([exportProgress(store)], '進み具合.json', { type: 'application/json' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+      } catch {
+        /* 閉じただけ */
+      }
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const onProgressFile = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    try {
+      const r = mergeProgress(store, await f.text());
+      update(() => r.store);
+      notify(r.added ? `別の端末の記録を${r.added}件合わせました` : '新しい記録はありませんでした（もう合っています）');
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      if (progressInput.current) progressInput.current.value = '';
     }
   };
 
@@ -109,7 +143,7 @@ export function Settings({ store, update, notify, onAdd }: Props) {
           カードを読み込む（JSON）
         </label>
         <div className="note">
-          TACの教材から作った問題はこの端末の中だけに保存され、インターネットには送られません。ファイルはAirDropやファイルアプリで端末に送ってから選んでください。
+          TACの教材から作った問題はこの端末の中だけに保存され、インターネットには送られません。iCloud Drive の「税理士アプリ」フォルダにある「教材まとめ.json」を選ぶと、全部の教材がまとめて入ります（何度読み込んでも記録は消えません）。
         </div>
         <button className="btn line small" onClick={onAdd}>
           問題を自分で追加
@@ -139,6 +173,20 @@ export function Settings({ store, update, notify, onAdd }: Props) {
             })}
         </section>
       )}
+
+      <section className="box stack" style={{ gap: 12 }}>
+        <h2 className="h2">スマホとiPadで進み具合を合わせる</h2>
+        <div className="sub small">
+          勉強を終えたら「進み具合を保存」→「"ファイル"に保存」で、iCloud Drive の「税理士アプリ」フォルダの「進み具合.json」に上書きします。別の端末では始める前に「進み具合を読み込む」でそのファイルを選びます。両方の記録を足し合わせるので、消えることはありません。
+        </div>
+        <button className="btn" onClick={saveProgress}>
+          進み具合を保存
+        </button>
+        <input ref={progressInput} type="file" accept=".json,application/json" className="sr" id="progressfile" onChange={(e) => onProgressFile(e.target.files)} />
+        <label htmlFor="progressfile" className="btn line">
+          進み具合を読み込む（合わせる）
+        </label>
+      </section>
 
       <section className="box stack" style={{ gap: 12 }}>
         <h2 className="h2">バックアップ</h2>
