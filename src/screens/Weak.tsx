@@ -21,7 +21,7 @@ const ADVICE: Partial<Record<StuckReason, string>> = {
   not_started: '未修の論点が多い。まずはテキストで全体像をつかむ。',
 };
 
-export function Weak({ store, onStart }: { store: Store; onStart: (p: DrillPlan) => void }) {
+export function Weak({ store, onStart, onBack }: { store: Store; onStart: (p: DrillPlan) => void; onBack?: () => void }) {
   const now = today();
   const stats = useMemo(() => topicStats(store, 30, now), [store, now]);
   const tried = stats.filter((s) => s.total > 0).sort((a, b) => a.rate - b.rate);
@@ -38,6 +38,14 @@ export function Weak({ store, onStart }: { store: Store; onStart: (p: DrillPlan)
 
   return (
     <main className="page has-tabs">
+      {onBack && (
+        <div className="topbar">
+          <button className="btn ghost small" onClick={onBack} style={{ padding: 0 }}>
+            ‹ ホーム
+          </button>
+          <div />
+        </div>
+      )}
       <div>
         <div className="sub">{store.settings.subject} ・ 直近30日</div>
         <h1 className="h1">苦手マップ</h1>

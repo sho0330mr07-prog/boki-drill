@@ -5,35 +5,43 @@ import type { DrillPlan, Update } from '../App';
 import { cardStates, sumMinutes, weakDrill } from '../lib/sched';
 import { daysBetween, today } from '../lib/dates';
 import { memoPlan } from '../lib/memory';
-import { buildCourse, nextStep, STEP_LABEL, unitTitle } from '../lib/course';
-import { planFor, stepSummary } from './Course';
-import { IconPlus } from '../lib/icons';
+import { buildCourse, nextStep, STEP_LABEL, type CourseUnit, type StepKind } from '../lib/course';
+import { isHot } from '../lib/examHistory';
+import { planFor } from './Course';
 
-export type HomePage = 'menu' | 'course' | 'spare' | 'guide' | 'trends';
+export type HomePage = 'menu' | 'spare' | 'guide' | 'weak';
 
 interface Props {
   store: Store;
   update: Update;
   onStart: (p: DrillPlan) => void;
-  onAdd: () => void;
   onPage: (p: HomePage) => void;
-  onTab: (t: 'units' | 'weak') => void;
+  onLearn: () => void;
   onMemo: () => void;
 }
 
-/** ホーム：全体メニュー */
-export function Home({ store, update, onStart, onAdd, onPage, onTab, onMemo }: Props) {
+const STEP_SHORT: Record<StepKind, string> = { text: '解説', example: '設例', training: '小問', full: '本番', apply: '過去問', exam: '本試験' };
+const ALL_STEPS: StepKind[] = ['text', 'example', 'training', 'full', 'apply', 'exam'];
+
+/** ホーム：いまテキストのどこにいるか（コース地図）を主役にする */
+export function Home({ store, update, onStart, onPage, onLearn, onMemo }: Props) {
   const setSubject = (subject: Subject) => update((s) => ({ ...s, settings: { ...s.settings, subject } }));
   const now = today();
   const left = daysBetween(now, store.settings.examDate);
-  const isZaihyo = store.settings.subject === '財務諸表論';
+  const subject = store.settings.subject;
+  const isZaihyo = subject === '財務諸表論';
   const memo = useMemo(() => (isZaihyo && store.texts.length ? memoPlan(store, now) : undefined), [store, now, isZaihyo]);
 
   const tracks = useMemo(() => buildCourse(store), [store]);
   const next = nextStep(tracks);
   const nextPlan = next && planFor(next.unit, next.step);
+  const units = tracks.find((t) => t.name === next?.unit.track)?.units ?? tracks[0]?.units ?? [];
+  const at = Math.max(0, units.findIndex((u) => u.key === next?.unit.key));
+  // 今の単元の前後だけを見せる（前2つ・後ろ3つ）
+  const around = units.slice(Math.max(0, at - 2), at + 4);
+  const doneUnits = units.filter((u) => u.done).length;
 
-  // 今日の復習：復習日が来た問題（本番形式以外）を古い順に10問まで
+  // 復習日が来た問題（本番形式以外）
   const due = useMemo(
     () =>
       [...cardStates(store).values()]
@@ -43,114 +51,120 @@ export function Home({ store, update, onStart, onAdd, onPage, onTab, onMemo }: P
     [store, now],
   );
   const weak = useMemo(() => weakDrill(store, 5, now), [store, now]);
-  const courseDone = tracks.reduce((a, t) => a + t.units.filter((u) => u.done).length, 0);
-  const courseAll = tracks.reduce((a, t) => a + t.units.length, 0);
+  const weakTopics = new Set(weak.map((c) => c.topic)).size;
+  const memoN = memo ? Math.min(20, memo.due.length + memo.fresh.length) : 0;
+
+  const startDue = () => {
+    const cards = due.slice(0, 10);
+    if (cards.length) onStart({ title: '復習', cards, plannedMinutes: Math.max(1, sumMinutes(cards)) });
+  };
 
   return (
     <main className="page has-tabs">
-      <div className="seg" role="group" aria-label="科目">
-        {SUBJECTS.map((s) => (
-          <button key={s} aria-pressed={store.settings.subject === s} onClick={() => setSubject(s)}>
-            {s === '財務諸表論' ? '財表' : s}
-          </button>
-        ))}
-      </div>
-      <div className="between" style={{ alignItems: 'flex-end' }}>
-        <div>
-          <div className="sub">{store.settings.subject}</div>
-          <h1 className="h1">メニュー</h1>
+      <div className="between">
+        <div className="seg" role="group" aria-label="科目" style={{ width: 168 }}>
+          {SUBJECTS.map((s) => (
+            <button key={s} aria-pressed={subject === s} onClick={() => setSubject(s)} style={{ minHeight: 34, fontSize: 14 }}>
+              {s === '財務諸表論' ? '財表' : s}
+            </button>
+          ))}
         </div>
-        <div style={{ textAlign: 'right' }}>
-          <div className="sub small">本試験まで</div>
-          <div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>
-            {left}
-            <span style={{ fontSize: 14, fontWeight: 500 }}>日</span>
-          </div>
+        <div className="sub" style={{ fontSize: 13 }}>
+          本試験まで <b style={{ fontSize: 22, color: 'var(--ink)' }}>{left}</b>日
         </div>
       </div>
 
-      {memo && (
-        <div className="cand first">
-          <div className="row">
-            <span className="tag review">理論の暗記</span>
-            <span className="sub small">
-              復習 {memo.due.length}枚 ・ 新しい {memo.fresh.length}枚 ・ 未読 {memo.unread.length}項目
-            </span>
-          </div>
-          <div className="title">{memo.due.length + memo.fresh.length > 0 ? `今日の暗記 ${Math.min(20, memo.due.length + memo.fresh.length)}枚` : memo.unread.length ? '次の項目を読む' : '今日の分は終わり'}</div>
-          <button className="btn" onClick={onMemo}>
-            暗記へ
+      <div className="pills">
+        {isZaihyo && memo && (
+          <button className="pill p-blue" onClick={onMemo}>
+            <span className="l">暗記</span>
+            <span className="v">{memoN ? `${memoN}枚` : memo.unread.length ? '次を読む' : '済'}</span>
           </button>
-        </div>
+        )}
+        <button className="pill p-orange" onClick={startDue} disabled={!due.length}>
+          <span className="l">復習</span>
+          <span className="v">{due.length ? `${due.length}問` : 'なし'}</span>
+        </button>
+        <button className="pill p-amber" onClick={() => onPage('weak')}>
+          <span className="l">苦手</span>
+          <span className="v">{weakTopics ? `${weakTopics}論点` : 'なし'}</span>
+        </button>
+        <button className="pill p-green" onClick={() => onPage('spare')}>
+          <span className="l">すきま</span>
+          <span className="v">5分〜</span>
+        </button>
+      </div>
+
+      {next && nextPlan ? (
+        <section className="here">
+          <div className="k">いまここ ・ {next.unit.material || next.unit.track}</div>
+          <h1>{unitName(next.unit)}</h1>
+          <div className="steps" aria-hidden="true">
+            {ALL_STEPS.map((k) => {
+              const s = next.unit.steps.find((x) => x.kind === k);
+              const state = !s ? 'none' : s.done ? 'done' : s === next.step ? 'now' : 'todo';
+              return (
+                <div key={k} className={`st ${state}`}>
+                  <span />
+                  {STEP_SHORT[k]}
+                </div>
+              );
+            })}
+          </div>
+          <div className="nx">
+            次は {STEP_LABEL[next.step.kind]}
+            {nextPlan.lesson ? `「${nextPlan.lesson.topic}」` : ` ${next.step.doneCount}/${next.step.total}問`}
+          </div>
+          <button onClick={() => onStart(nextPlan)}>
+            続きを始める ・ 約{nextPlan.cards.length ? sumMinutes(nextPlan.cards) : nextPlan.lesson?.minutes ?? 5}分
+          </button>
+        </section>
+      ) : (
+        <section className="here">
+          <div className="k">いまここ</div>
+          <h1>{units.length ? 'コースは全部終わりました' : '教材を取り込むと始まります'}</h1>
+          <div className="nx">{units.length ? '復習と本試験で仕上げましょう。' : '設定からトレーニングのファイルを取り込んでください。'}</div>
+        </section>
       )}
 
-      {next && nextPlan && (
-        <div className={memo ? 'cand' : 'cand first'}>
-          <div className="row">
-            <span className="tag learn">続きから</span>
+      {around.length > 0 && (
+        <section className="route">
+          <div className="between">
+            <span className="rt">テキストの順番</span>
             <span className="sub small">
-              {next.unit.track}・{unitTitle(next.unit)}
+              {doneUnits}/{units.length}単元
             </span>
           </div>
-          <div className="title">
-            {STEP_LABEL[next.step.kind]}
-            {nextPlan.lesson ? `「${nextPlan.lesson.topic}」` : ''}
-          </div>
-          <div className="sub small">
-            {stepSummary(next.step)}
-            {nextPlan.cards.length ? ` ・ 今回${nextPlan.cards.length}問・約${sumMinutes(nextPlan.cards)}分` : nextPlan.lesson ? ` ・ 約${nextPlan.lesson.minutes}分` : ''}
-          </div>
-          <button className="btn" onClick={() => onStart(nextPlan)}>
-            始める
+          {around.map((u) => {
+            const isNow = u.key === next?.unit.key;
+            const hot = u.topics.some((t) => isHot(t, subject));
+            return (
+              <button key={u.key} className={`ru${isNow ? ' now' : ''}${u.done ? ' done' : ''}`} onClick={onLearn}>
+                <span className="m" aria-hidden="true">
+                  {u.done ? '✓' : u.round}
+                </span>
+                <span className="n">{unitName(u)}</span>
+                <span className="sub small">{u.done ? '完了' : isNow ? 'いまここ' : hot ? '本試験 頻出' : ''}</span>
+              </button>
+            );
+          })}
+          <button className="btn ghost small" onClick={onLearn} style={{ alignSelf: 'center' }}>
+            すべての単元を見る
           </button>
-        </div>
+        </section>
       )}
 
-      <div className="menu">
-        <button onClick={() => onPage('course')}>
-          <span className="t">{isZaihyo ? 'テキストの順に学ぶ（計算）' : 'テキストの順に学ぶ'}</span>
-          <span className="d">解説 → 設例 → トレーニング → 過去問</span>
-          {courseAll > 0 && <span className="d">{courseDone}/{courseAll}単元 完了</span>}
-        </button>
-        <button
-          disabled={due.length === 0}
-          onClick={() => {
-            const cards = due.slice(0, 10);
-            onStart({ title: '今日の復習', cards, plannedMinutes: Math.max(1, sumMinutes(cards)) });
-          }}
-        >
-          <span className="t">今日の復習</span>
-          <span className="d">復習日が来た問題</span>
-          <span className="n">{due.length ? `${due.length}問` : 'なし'}</span>
-        </button>
-        <button onClick={() => onPage('spare')}>
-          <span className="t">隙間時間</span>
-          <span className="d">5・15・30分に合わせておすすめ</span>
-        </button>
-        <button onClick={() => onTab('weak')}>
-          <span className="t">苦手対策</span>
-          <span className="d">落とした論点を集中して</span>
-          {weak.length > 0 && <span className="n">{weak.length}問あり</span>}
-        </button>
-        <button onClick={() => onTab('units')}>
-          <span className="t">教材・単元から選ぶ</span>
-          <span className="d">回ごとに全問・未着手・本番形式</span>
-        </button>
-        <button onClick={() => onPage('trends')}>
-          <span className="t">本試験の出題傾向</span>
-          <span className="d">第69〜76回で何がよく出たか</span>
-        </button>
-        <button onClick={() => onPage('guide')}>
-          <span className="t">進め方と解き方</span>
-          <span className="d">各段階のコツ・本試験の時間配分</span>
-        </button>
-        <button onClick={onAdd}>
-          <span className="t">
-            <IconPlus /> 問題を追加
-          </span>
-          <span className="d">自分で問題を作る</span>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        <button className="btn ghost small" onClick={() => onPage('guide')}>
+          進め方と解き方
         </button>
       </div>
     </main>
   );
+}
+
+/** 「第5回 有価証券」のように、回と主な論点で呼ぶ */
+function unitName(u: CourseUnit): string {
+  const base = u.name.startsWith('第') || u.name.startsWith('テーマ') ? u.name : `第${u.round}回 ${u.name}`;
+  return u.topics[0] && !base.includes(u.topics[0]) ? `${base} ${u.topics[0]}${u.topics.length > 1 ? 'ほか' : ''}` : base;
 }

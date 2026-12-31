@@ -17,7 +17,7 @@ export function Spare({ store, onStart, onBack }: { store: Store; onStart: (p: D
     <main className="page has-tabs">
       <div className="topbar">
         <button className="btn ghost small" onClick={onBack} style={{ padding: 0 }}>
-          ‹ メニュー
+          ‹ ホーム
         </button>
         <div />
       </div>

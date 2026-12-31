@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Card, Lesson, Store } from '../lib/types';
 import type { DrillPlan } from '../App';
 import { buildCourse, CHUNK, nextStep, STEP_GUIDE_KEY, STEP_LABEL, unitTitle, type CourseStep, type CourseUnit } from '../lib/course';
@@ -32,7 +32,7 @@ export function stepSummary(step: CourseStep): string {
 
 const NUM = ['①', '②', '③', '④', '⑤', '⑥'];
 
-export function Course({ store, onStart, onBack }: { store: Store; onStart: (p: DrillPlan) => void; onBack: () => void }) {
+export function Course({ store, onStart, onBack, top }: { store: Store; onStart: (p: DrillPlan) => void; onBack?: () => void; top?: ReactNode }) {
   const tracks = useMemo(() => buildCourse(store), [store]);
   const [track, setTrack] = useState(tracks[0]?.name ?? '計算');
   const current = tracks.find((t) => t.name === track) ?? tracks[0];
@@ -42,18 +42,17 @@ export function Course({ store, onStart, onBack }: { store: Store; onStart: (p: 
 
   return (
     <main className="page has-tabs">
-      <div className="topbar">
-        <button className="btn ghost small" onClick={onBack} style={{ padding: 0 }}>
-          ‹ メニュー
-        </button>
-        <div />
-      </div>
-      <div>
-        <div className="sub">{store.settings.subject}</div>
-        <h1 className="h1">テキストの順に学ぶ</h1>
-      </div>
+      {onBack && (
+        <div className="topbar">
+          <button className="btn ghost small" onClick={onBack} style={{ padding: 0 }}>
+            ‹ ホーム
+          </button>
+          <div />
+        </div>
+      )}
+      {top}
       <div className="sub small">
-        教材の回ごとに「①テキストの解説 → ②設例 → ③トレーニング → ④本番形式 → ⑤過去問・演習」の順で進みます。各段階の「コツ」で、やり方と間違えやすい点を確認できます。
+        教材の回ごとに「①テキストの解説 → ②設例 → ③トレーニング → ④本番形式 → ⑤過去問・演習 → ⑥本試験」の順で進みます。各段階の「コツ」で、やり方と間違えやすい点を確認できます。
       </div>
 
       {tracks.length > 1 && (

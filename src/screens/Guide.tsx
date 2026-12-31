@@ -9,7 +9,7 @@ export function Guide({ store, onBack }: { store: Store; onBack: () => void }) {
     <main className="page has-tabs">
       <div className="topbar">
         <button className="btn ghost small" onClick={onBack} style={{ padding: 0 }}>
-          ‹ メニュー
+          ‹ ホーム
         </button>
         <div />
       </div>

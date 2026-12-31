@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { Card, Store } from '../lib/types';
 import type { DrillPlan } from '../App';
 import { cardStates, sumMinutes } from '../lib/sched';
@@ -30,7 +30,7 @@ function problemNo(c: Card): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
-export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan) => void }) {
+export function Units({ store, onStart, top }: { store: Store; onStart: (p: DrillPlan) => void; top?: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
   const units = useMemo(() => {
     const states = cardStates(store);
@@ -88,10 +88,7 @@ export function Units({ store, onStart }: { store: Store; onStart: (p: DrillPlan
 
   return (
     <main className="page has-tabs">
-      <div>
-        <div className="sub">{store.settings.subject}</div>
-        <h1 className="h1">単元別に解く</h1>
-      </div>
+      {top}
       <div className="sub small">教材の回（テーマ）を選んで、問題だけを続けて解けます。小問のあとに本番形式の問題が出ます。</div>
 
       {units.length === 0 && <div className="box sub">問題がありません。設定の「カードを読み込む」から追加してください。</div>}

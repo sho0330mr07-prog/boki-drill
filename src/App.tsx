@@ -5,7 +5,7 @@ import { IconBook, IconChart, IconGear, IconHome, IconTarget } from './lib/icons
 import type { Attempt } from './lib/types';
 import { Home, type HomePage } from './screens/Home';
 import { Trends } from './screens/Trends';
-import { Course } from './screens/Course';
+import { Learn } from './screens/Learn';
 import { Spare } from './screens/Spare';
 import { Guide } from './screens/Guide';
 import { lessonFor } from './lib/lessons';
@@ -18,11 +18,10 @@ import type { MemoItem } from './lib/memory';
 import { newId } from './lib/store';
 import { Settings } from './screens/Settings';
 import { AddCard } from './screens/AddCard';
-import { Units } from './screens/Units';
 import { LessonView } from './screens/LessonView';
 import { today } from './lib/dates';
 
-type Tab = 'home' | 'memo' | 'units' | 'weak' | 'settings';
+type Tab = 'home' | 'learn' | 'memo' | 'exam' | 'settings';
 
 export interface DrillPlan {
   title: string;
@@ -171,9 +170,9 @@ export function App() {
 
   const tabs: { id: Tab; label: string; icon: ReactNode }[] = [
     { id: 'home', label: 'ホーム', icon: <IconHome /> },
-    ...(store.settings.subject === '財務諸表論' ? [{ id: 'memo' as Tab, label: '理論暗記', icon: <IconChart /> }] : []),
-    { id: 'units', label: '単元', icon: <IconBook /> },
-    { id: 'weak', label: '苦手', icon: <IconTarget /> },
+    { id: 'learn', label: '学ぶ', icon: <IconBook /> },
+    ...(store.settings.subject === '財務諸表論' ? [{ id: 'memo' as Tab, label: '暗記', icon: <IconChart /> }] : []),
+    { id: 'exam', label: '本試験', icon: <IconTarget /> },
     { id: 'settings', label: '設定', icon: <IconGear /> },
   ];
 
@@ -184,18 +183,16 @@ export function App() {
           store={sub}
           update={update}
           onStart={startDrill}
-          onAdd={() => setView({ name: 'add' })}
           onPage={(p) => { setHomePage(p); window.scrollTo(0, 0); }}
-          onTab={(t) => { setTab(t); window.scrollTo(0, 0); }}
+          onLearn={() => { setTab('learn'); window.scrollTo(0, 0); }}
           onMemo={() => { setTab('memo'); window.scrollTo(0, 0); }}
         />
       )}
-      {tab === 'home' && homePage === 'course' && <Course store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
       {tab === 'home' && homePage === 'spare' && <Spare store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
-      {tab === 'home' && homePage === 'trends' && <Trends store={store} onStart={startDrill} onBack={() => setHomePage('menu')} />}
+      {tab === 'home' && homePage === 'weak' && <Weak store={sub} onStart={startDrill} onBack={() => setHomePage('menu')} />}
       {tab === 'home' && homePage === 'guide' && <Guide store={store} onBack={() => setHomePage('menu')} />}
-      {tab === 'units' && <Units store={sub} onStart={startDrill} />}
-      {tab === 'weak' && <Weak store={sub} onStart={startDrill} />}
+      {tab === 'learn' && <Learn store={sub} onStart={startDrill} />}
+      {tab === 'exam' && <Trends store={store} onStart={startDrill} />}
       {tab === 'memo' && (
         <Memo
           store={store}

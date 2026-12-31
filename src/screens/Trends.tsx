@@ -25,7 +25,7 @@ const INSIGHT: Record<Subject, string[]> = {
 };
 
 /** 本試験の出題傾向 */
-export function Trends({ store, onBack, onStart }: { store: Store; onBack: () => void; onStart: (p: DrillPlan) => void }) {
+export function Trends({ store, onStart }: { store: Store; onStart: (p: DrillPlan) => void }) {
   const subject = store.settings.subject;
   const isZ = subject === '財務諸表論';
   const indiv = topicFreq(subject, [1, 2]);
@@ -37,12 +37,6 @@ export function Trends({ store, onBack, onStart }: { store: Store; onBack: () =>
 
   return (
     <main className="page has-tabs">
-      <div className="topbar">
-        <button className="btn ghost small" onClick={onBack} style={{ padding: 0 }}>
-          ‹ メニュー
-        </button>
-        <div />
-      </div>
       <div>
         <div className="sub">{subject}</div>
         <h1 className="h1">本試験の出題傾向</h1>
