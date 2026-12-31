@@ -116,6 +116,14 @@ export function Drill({ plan, store, update, onQuit, onFinish }: Props) {
         {card.source && (
           <div className="note">
             出典：{[card.material, card.source.problem, card.source.part, card.source.pages].filter(Boolean).join(' ・ ')}
+            {card.source.url && (
+              <>
+                {' '}
+                <a href={card.source.url} target="_blank" rel="noreferrer">
+                  問題PDFを開く
+                </a>
+              </>
+            )}
           </div>
         )}
         {card.format !== 'blank' && (

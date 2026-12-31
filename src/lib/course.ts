@@ -6,7 +6,7 @@ import { lessonFor } from './lessons';
 // 教材の回（トレーニングの回・ポイントチェックのテーマ）を1つの単元とし、
 // ①テキストの解説 → ②設例 → ③トレーニング（小問）→ ④本番形式 → ⑤過去問・演習で確かめる、の順に進む。
 
-export type StepKind = 'text' | 'example' | 'training' | 'full' | 'apply';
+export type StepKind = 'text' | 'example' | 'training' | 'full' | 'apply' | 'exam';
 
 export const STEP_LABEL: Record<StepKind, string> = {
   text: 'テキストの解説を読む',
@@ -14,6 +14,7 @@ export const STEP_LABEL: Record<StepKind, string> = {
   training: 'トレーニング（小問）',
   full: 'トレーニング（本番形式）',
   apply: '過去問・演習で確かめる',
+  exam: '本試験で確かめる',
 };
 
 export const STEP_GUIDE_KEY: Record<StepKind, 'text' | 'example' | 'training' | 'apply'> = {
@@ -22,6 +23,7 @@ export const STEP_GUIDE_KEY: Record<StepKind, 'text' | 'example' | 'training' | 
   training: 'training',
   full: 'training',
   apply: 'apply',
+  exam: 'apply',
 };
 
 export interface CourseStep {
@@ -61,6 +63,9 @@ function trackOf(c: Card): string | null {
   return null;
 }
 
+/** 本試験（国税庁の問題）のカードか */
+export const isExamCard = (c: Card) => (c.material ?? '').includes('本試験');
+
 export const textKey = (topic: string) => `text:${topic}`;
 
 export function buildCourse(store: Store): CourseTrack[] {
@@ -92,9 +97,18 @@ export function buildCourse(store: Store): CourseTrack[] {
     const small = u.cards.filter((c) => c.format !== 'full');
     const full = u.cards.filter((c) => c.format === 'full');
     // 他の教材（過去問・演習・ミニテスト）から、同じ論点の問題
-    const apply = others
+    const related = others
       .filter((c) => topics.includes(c.topic) || lessonTopics.has(lessonFor(c.topic, subject)?.topic ?? ''))
       .sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    // 本試験（国税庁の問題）は最後の段階に分ける。問ごとのカードを優先し、新しい回から
+    const isExam = (c: Card) => isExamCard(c);
+    const apply = related.filter((c) => !isExam(c));
+    // 大問まるごとのカードは、問ごとのカードがあればそちらを使う。総合問題（第三問）は出題傾向の画面から解く
+    const examAll = store.cards.filter(isExam);
+    const split = (c: Card) => examAll.some((x) => x.round === c.round && x.subject === c.subject && x.source?.problem?.startsWith(`${c.source?.problem} `));
+    const exam = related
+      .filter((c) => isExam(c) && !c.source?.problem?.includes('第三問') && !(c.source?.part === '本番形式' && split(c)))
+      .sort((a, b) => (b.round ?? 0) - (a.round ?? 0));
 
     const textRead = (l: Lesson) => !!store.lessonsRead[textKey(l.topic)] || !!store.lessonsRead[l.topic];
     const exDone = (l: Lesson) => !!store.lessonsRead[l.topic];
@@ -115,6 +129,7 @@ export function buildCourse(store: Store): CourseTrack[] {
       cardStep('training', small),
       cardStep('full', full),
       cardStep('apply', apply),
+      cardStep('exam', exam),
     ].filter((s) => s.total > 0);
 
     const unit: CourseUnit = {

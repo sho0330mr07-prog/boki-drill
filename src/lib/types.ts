@@ -19,6 +19,8 @@ export interface Source {
   problem?: string;
   part?: string;
   pages?: string;
+  /** 問題の原本（国税庁の問題PDFなど） */
+  url?: string;
 }
 
 interface CardBase {

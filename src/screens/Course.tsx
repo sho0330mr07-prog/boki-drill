@@ -20,7 +20,8 @@ export function planFor(unit: CourseUnit, step: CourseStep, lesson?: Lesson): Dr
   }
   const pool = step.todoCards.length ? step.todoCards : step.cards;
   // 本番形式は1問ずつ、それ以外は少しずつ
-  const cards = step.kind === 'full' ? pool.slice(0, 1) : smallFirst(pool).slice(0, CHUNK);
+  // 本試験の問題は記述や計算が長いので1問ずつ
+  const cards = step.kind === 'full' || step.kind === 'exam' ? pool.slice(0, 1) : smallFirst(pool).slice(0, CHUNK);
   return { title: `${unitTitle(unit)}（${STEP_LABEL[step.kind]}）`, cards, plannedMinutes: Math.max(1, sumMinutes(cards)) };
 }
 
@@ -29,7 +30,7 @@ export function stepSummary(step: CourseStep): string {
   return `${step.doneCount}/${step.total}問`;
 }
 
-const NUM = ['①', '②', '③', '④', '⑤'];
+const NUM = ['①', '②', '③', '④', '⑤', '⑥'];
 
 export function Course({ store, onStart, onBack }: { store: Store; onStart: (p: DrillPlan) => void; onBack: () => void }) {
   const tracks = useMemo(() => buildCourse(store), [store]);
@@ -107,6 +108,10 @@ export function Course({ store, onStart, onBack }: { store: Store; onStart: (p: 
                           {s.kind === 'training' || s.kind === 'apply' ? (
                             <span className="meta" style={{ display: 'block' }}>
                               {s.todoCards.length ? `次の${Math.min(CHUNK, s.todoCards.length)}問を解く` : 'もう一度解く'}
+                            </span>
+                          ) : s.kind === 'exam' ? (
+                            <span className="meta" style={{ display: 'block' }}>
+                              {s.todoCards[0]?.source?.problem ?? s.cards[0]?.source?.problem}
                             </span>
                           ) : null}
                         </span>

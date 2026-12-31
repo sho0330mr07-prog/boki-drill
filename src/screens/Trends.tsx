@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import type { Store, Subject } from '../lib/types';
+import type { Card, Store, Subject } from '../lib/types';
+import { isExamCard } from '../lib/course';
+import { sumMinutes } from '../lib/sched';
 import type { DrillPlan } from '../App';
 import { CALC_KAI, EXAM_HISTORY, EXAM_KAI, EXAM_SOURCE, qLabel, topicFreq, type TopicFreq } from '../lib/examHistory';
 import { lessonFor } from '../lib/lessons';
@@ -14,8 +16,8 @@ const INSIGHT: Record<Subject, string[]> = {
     '計算（第三問）は、貸倒引当金・有価証券・法人税等（税効果を含む）・純資産・退職給付が集計した6回すべてで出ている。消費税・減価償却・借入金や社債（金銭債務）も6回中5回。',
   ],
   簿記論: [
-    '第一問・第二問は「1つの論点を深く」問う形。企業結合・固定資産・新株予約権・有価証券が8回中3回で最も多い。',
-    '本支店会計・連結・退職給付・リース・減損・外貨建取引・社債・株主資本・帳簿組織・特殊商品売買が8回中2回。出る論点が散らばっているので、どれが来ても大崩れしない準備が必要。',
+    '第一問・第二問は「1つの論点を深く」問う形。固定資産が8回中4回で最多。企業結合・外貨建取引・新株予約権・有価証券・連結が8回中3回。',
+    '本支店会計・退職給付・リース・減損・社債・株主資本・帳簿組織・特殊商品売買が8回中2回。出る論点が散らばっているので、どれが来ても大崩れしない準備が必要。',
     '第三問（総合問題）は、税効果と法人税等が集計した7回すべて、外貨建取引と商品売買が7回中6回、有価証券・貸倒引当金・固定資産・消費税が7回中5回。',
     '本支店（第71回）・建設業（第72回）・製造業（第73回）のように、総合問題の業種や形式が変わる回がある。形式に慣れておく。',
     'アプリにまだレッスンがない論点（本支店・連結・リース・減損・企業結合・CF計算書など）は、テキストとトレーニングで補う。',
@@ -29,6 +31,9 @@ export function Trends({ store, onBack, onStart }: { store: Store; onBack: () =>
   const indiv = topicFreq(subject, [1, 2]);
   const calc = topicFreq(subject, [3]);
   const calcN = CALC_KAI[subject].length;
+  // 取り込んだ本試験のカード（国税庁の問題＋TACの解答速報）
+  const examCards = store.cards.filter((c) => isExamCard(c) && c.subject === subject);
+  const solve = (title: string, cards: Card[]) => onStart({ title, cards, plannedMinutes: Math.max(1, sumMinutes(cards)) });
 
   return (
     <main className="page has-tabs">
@@ -59,7 +64,7 @@ export function Trends({ store, onBack, onStart }: { store: Store; onBack: () =>
         <h2 className="h2">{isZ ? '理論（第一問・第二問）' : '個別問題（第一問・第二問）'}</h2>
         <div className="list">
           {indiv.map((f) => (
-            <FreqRow key={f.topic} f={f} total={EXAM_KAI.length} subject={subject} onStart={onStart} />
+            <FreqRow key={f.topic} f={f} total={EXAM_KAI.length} subject={subject} onStart={onStart} cards={examCards} />
           ))}
         </div>
       </section>
@@ -69,13 +74,18 @@ export function Trends({ store, onBack, onStart }: { store: Store; onBack: () =>
         <p className="sub small">第{CALC_KAI[subject].join('・')}回の{calcN}回分で数えています（{isZ ? '第69回・第72回' : '第69回'}は未集計）。</p>
         <div className="list">
           {calc.map((f) => (
-            <FreqRow key={f.topic} f={f} total={calcN} subject={subject} onStart={onStart} />
+            <FreqRow key={f.topic} f={f} total={calcN} subject={subject} onStart={onStart} cards={examCards} />
           ))}
         </div>
       </section>
 
       <section className="stack">
         <h2 className="h2">回ごとの出題</h2>
+        {examCards.length > 0 ? (
+          <p className="sub small">第74〜76回は、問題（国税庁）とTACの解答速報を取り込み済み。本番形式で解いて自己採点できます。</p>
+        ) : (
+          <p className="sub small">本試験の問題カード（honshiken_*.json）を取り込むと、ここから本番形式で解けます。</p>
+        )}
         <div className="list">
           {[...EXAM_KAI].reverse().map((kai) => (
             <div key={kai} className="stack" style={{ gap: 4 }}>
@@ -87,6 +97,17 @@ export function Trends({ store, onBack, onStart }: { store: Store; onBack: () =>
                   <span className="sub">{qLabel(x).replace(`第${kai}回 `, '')}</span> {x.label}
                 </div>
               ))}
+              {examCards.some((c) => c.round === kai) && (
+                <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                  {examCards
+                    .filter((c) => c.round === kai && c.source?.part === '本番形式')
+                    .map((c) => (
+                      <button key={c.id} className="chip" style={{ minHeight: 36, fontSize: 13, padding: '0 12px' }} onClick={() => solve(`第${kai}回 ${c.source?.problem?.replace(`第${kai}回 `, '')}（本番形式）`, [c])}>
+                        {c.source?.problem?.replace(`第${kai}回 `, '')}を解く・{c.minutes}分
+                      </button>
+                    ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -103,11 +124,13 @@ export function Trends({ store, onBack, onStart }: { store: Store; onBack: () =>
   );
 }
 
-function FreqRow({ f, total, subject, onStart }: { f: TopicFreq; total: number; subject: Subject; onStart: (p: DrillPlan) => void }) {
+function FreqRow({ f, total, subject, onStart, cards }: { f: TopicFreq; total: number; subject: Subject; onStart: (p: DrillPlan) => void; cards: Card[] }) {
   const [open, setOpen] = useState(false);
   const n = f.kai.length;
   const hot = total === EXAM_KAI.length ? n >= 3 : n >= total - 1;
   const lesson = lessonFor(f.topic, subject);
+  // この論点の本試験の問題（問ごと・記述）。新しい回から
+  const mine = cards.filter((c) => c.topic === f.topic && c.source?.part !== '本番形式').sort((a, b) => (b.round ?? 0) - (a.round ?? 0));
   const hasLesson = lesson && (lesson.topic === f.topic || lesson.aliases?.includes(f.topic)) && lesson.subject === subject;
   return (
     <div style={{ padding: 0 }}>
@@ -133,9 +156,18 @@ function FreqRow({ f, total, subject, onStart }: { f: TopicFreq; total: number; 
               <span className="sub">{qLabel(x)}</span> {x.label}
             </div>
           ))}
-          {hasLesson && lesson && (
+          {mine.length > 0 && (
             <button
               className="btn small"
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => onStart({ title: `${f.topic}（本試験）`, cards: mine, plannedMinutes: Math.max(1, sumMinutes(mine)) })}
+            >
+              本試験の問題を解く（{mine.length}問）
+            </button>
+          )}
+          {hasLesson && lesson && (
+            <button
+              className="btn small ghost"
               style={{ alignSelf: 'flex-start' }}
               onClick={() => onStart({ title: lesson.topic, cards: [], plannedMinutes: lesson.minutes, lesson, lessonStart: 'read' })}
             >
