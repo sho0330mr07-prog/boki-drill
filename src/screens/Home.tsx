@@ -78,7 +78,7 @@ export function Home({ store, update, onStart, onPage, onLearn, onMemo }: Props)
         {isZaihyo && memo && (
           <button className="pill p-blue" onClick={onMemo}>
             <span className="l">暗記</span>
-            <span className="v">{memoN ? `${memoN}枚` : memo.unread.length ? '次を読む' : '済'}</span>
+            <span className="v">{memoN ? `${memoN}枚` : memo.unread.length ? '読む' : '済'}</span>
           </button>
         )}
         <button className="pill p-orange" onClick={startDue} disabled={!due.length}>
@@ -99,7 +99,7 @@ export function Home({ store, update, onStart, onPage, onLearn, onMemo }: Props)
         <section className="here">
           <div className="k">いまここ ・ {next.unit.material || next.unit.track}</div>
           <h1>{unitName(next.unit)}</h1>
-          <div className="steps" aria-hidden="true">
+          <div className="steps6" aria-hidden="true">
             {ALL_STEPS.map((k) => {
               const s = next.unit.steps.find((x) => x.kind === k);
               const state = !s ? 'none' : s.done ? 'done' : s === next.step ? 'now' : 'todo';

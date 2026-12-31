@@ -77,10 +77,9 @@ export function LessonView({ lesson, problemCount, notes = [], startStep = 'read
           {allShown && <Tips tips={lesson.tips} pitfalls={lesson.pitfalls} notes={notes} collapsible title="この論点のコツと間違えやすい点" />}
           <div style={{ flex: 1 }} />
           <div className="stack">
-            <button className="btn" disabled={!allShown} onClick={onDone}>
+            <button className="btn" onClick={onDone}>
               {problemCount > 0 ? `問題を解く（${problemCount}問）` : '読み終わった'}
             </button>
-            {!allShown && <div className="sub small" style={{ textAlign: 'center' }}>すべての設例の解答を見ると進めます</div>}
             <button className="btn ghost small" onClick={() => { setStep('read'); window.scrollTo(0, 0); }}>
               解説に戻る
             </button>
