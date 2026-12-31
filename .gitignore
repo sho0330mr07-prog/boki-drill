@@ -8,3 +8,7 @@ private/
 *.pdf
 zeirishi-backup-*.json
 .DS_Store
+*_training_*.json
+zaihyo_*.json
+minitest_*.json
+pointcheck_*.json
